@@ -14,9 +14,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/careers", tags=["careers"])
 
 # Roles that are open on the public careers page, keyed by the id the page sends.
-OPEN_ROLES: dict[str, str] = {
-    "software-engineer": "Software Engineer",
-}
+OPEN_ROLES: dict[str, str] = {}
 
 MAX_CV_BYTES = 5 * 1024 * 1024
 ALLOWED_CV_EXTENSIONS = {".pdf", ".doc", ".docx"}
