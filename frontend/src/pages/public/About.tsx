@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Bug, Clock, Mail, MapPin } from "lucide-react";
 import { AWARDS, AwardMark } from "@/components/landing/Awards";
 import heroImage from "@/assets/problem-farmer-check.webp";
+import { IS_HIRING } from "@/data/careers";
 import {
   Accent,
   ClosingBand,
@@ -217,15 +218,21 @@ export default function About() {
             Help us build <span className="text-landing-leaf">what comes next</span>
           </>
         }
-        lead="We're looking for partners to take V-Vet to more farmers, and engineers to help build it."
+        lead={
+          IS_HIRING
+            ? "We're looking for partners to take V-Vet to more farmers, and engineers to help build it."
+            : "We're looking for partners to take V-Vet to more farmers."
+        }
       >
         <a href={PARTNER_MAILTO} className={pillPrimaryOnDark}>
           <Mail size={16} aria-hidden="true" />
           Partner with us
         </a>
-        <Link to="/careers" className={pillSecondaryOnDark}>
-          See open roles
-        </Link>
+        {IS_HIRING && (
+          <Link to="/careers" className={pillSecondaryOnDark}>
+            See open roles
+          </Link>
+        )}
       </ClosingBand>
     </PublicPage>
   );

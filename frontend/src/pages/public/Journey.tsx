@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Mail } from "lucide-react";
 import heroImage from "@/assets/landing-hero.webp";
+import { IS_HIRING } from "@/data/careers";
 import {
   Accent,
   ClosingBand,
@@ -126,15 +127,21 @@ export default function Journey() {
             Be part of <span className="text-landing-leaf">the next chapter</span>
           </>
         }
-        lead="Our first pilot in Zimbabwe is funded and we're getting it ready. Come and partner with us, or join the team building it."
+        lead={
+          IS_HIRING
+            ? "Our first pilot in Zimbabwe is funded and we're getting it ready. Come and partner with us, or join the team building it."
+            : "Our first pilot in Zimbabwe is funded and we're getting it ready. Come and partner with us."
+        }
       >
         <a href={PARTNER_MAILTO} className={pillPrimaryOnDark}>
           <Mail size={16} aria-hidden="true" />
           Partner with us
         </a>
-        <Link to="/careers" className={pillSecondaryOnDark}>
-          See open roles
-        </Link>
+        {IS_HIRING && (
+          <Link to="/careers" className={pillSecondaryOnDark}>
+            See open roles
+          </Link>
+        )}
       </ClosingBand>
     </PublicPage>
   );

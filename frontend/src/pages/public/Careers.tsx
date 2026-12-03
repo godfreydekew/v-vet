@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { ROLES } from "@/data/careers";
+import { IS_HIRING, OPEN_ROLES } from "@/data/careers";
 import heroImage from "@/assets/help-farmer-phone.webp";
 import HiringSteps from "@/components/landing/HiringSteps";
 import { Accent, PageHero, PublicPage, balance, pillPrimaryOnDark, sectionHeading } from "@/components/landing/Site";
@@ -32,14 +32,20 @@ export default function Careers() {
             Build technology <span className="text-landing-leaf">for Zimbabwe's farmers</span>
           </>
         }
-        lead="We're a small team building livestock decision support on WhatsApp. If you want your work to help farmers keep their animals alive, we'd like to hear from you."
+        lead={
+          IS_HIRING
+            ? "We're a small team building livestock decision support on WhatsApp. If you want your work to help farmers keep their animals alive, we'd like to hear from you."
+            : "We're a small team building livestock decision support on WhatsApp. We're not hiring right now, but new roles will be posted here."
+        }
         image={heroImage}
         imagePosition="50% 25%"
       >
-        <a href="#roles" className={pillPrimaryOnDark}>
-          See open roles
-          <ArrowRight size={16} aria-hidden="true" />
-        </a>
+        {IS_HIRING && (
+          <a href="#roles" className={pillPrimaryOnDark}>
+            See open roles
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        )}
       </PageHero>
 
       <section className="px-4 py-24 sm:px-6 md:py-32">
@@ -63,8 +69,19 @@ export default function Careers() {
           <h2 className={sectionHeading} style={balance}>
             Open <Accent>roles</Accent>
           </h2>
-          <ul className="mt-12 space-y-4">
-            {ROLES.map((role) => (
+          {!IS_HIRING && (
+            <div className="mt-12 rounded-[28px] bg-landing-sand p-7 sm:p-10">
+              <h3 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.01em] text-landing-ink">
+                We're not hiring right now
+              </h3>
+              <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-landing-ink/80">
+                There are no open roles at the moment. Thank you to everyone who applied. When we open new roles,
+                they'll be listed here.
+              </p>
+            </div>
+          )}
+          <ul className="mt-12 space-y-4 empty:hidden">
+            {OPEN_ROLES.map((role) => (
               <li key={role.id}>
                 <Link
                   to={`/careers/${role.id}`}
@@ -94,16 +111,18 @@ export default function Careers() {
         </div>
       </section>
 
-      <section className="px-4 pb-24 sm:px-6 md:pb-32">
-        <div className="mx-auto max-w-[1100px]">
-          <h2 className={sectionHeading} style={balance}>
-            How we <Accent>hire</Accent>
-          </h2>
-          <div className="mt-12">
-            <HiringSteps />
+      {IS_HIRING && (
+        <section className="px-4 pb-24 sm:px-6 md:pb-32">
+          <div className="mx-auto max-w-[1100px]">
+            <h2 className={sectionHeading} style={balance}>
+              How we <Accent>hire</Accent>
+            </h2>
+            <div className="mt-12">
+              <HiringSteps />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </PublicPage>
   );
 }

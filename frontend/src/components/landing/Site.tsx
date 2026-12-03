@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, Check, Languages, LogIn, Mail, MapPinned, Menu, Stethoscope, X } from "lucide-react";
 import WhatsAppIcon from "@/components/landing/WhatsAppIcon";
+import { IS_HIRING } from "@/data/careers";
 
 // Shared chrome and styles for every public page (see frontend/DESIGN.md).
 
@@ -18,7 +19,7 @@ function getHeaderAction(pathname: string): HeaderAction {
   if (rolePage) {
     return { label: "Apply now", to: `/careers/${rolePage[1]}/apply` };
   }
-  if (pathname.startsWith("/careers")) {
+  if (pathname.startsWith("/careers") && IS_HIRING) {
     return { label: "See open roles", to: "/careers#roles" };
   }
   return { label: "Partner with us", href: PARTNER_MAILTO };
@@ -43,7 +44,8 @@ const NAV_LINKS = [
   { label: "How it works", to: "/#farmers" },
   { label: "About", to: "/about" },
   { label: "Journey", to: "/journey" },
-  { label: "Careers", to: "/careers" },
+  // The careers page is hidden while V-Vet isn't hiring.
+  ...(IS_HIRING ? [{ label: "Careers", to: "/careers" }] : []),
 ];
 
 const CLOSING_POINTS = [
@@ -413,7 +415,7 @@ function SiteFooter() {
             <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-landing-muted">
               <Link to="/about" className="hover:text-landing-ink">About</Link>
               <Link to="/journey" className="hover:text-landing-ink">Journey</Link>
-              <Link to="/careers" className="hover:text-landing-ink">Careers</Link>
+              {IS_HIRING && <Link to="/careers" className="hover:text-landing-ink">Careers</Link>}
               <Link to="/privacy" className="hover:text-landing-ink">Privacy</Link>
             </nav>
           </div>

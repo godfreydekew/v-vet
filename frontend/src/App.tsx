@@ -17,6 +17,7 @@ import Journey from "@/pages/public/Journey";
 import Careers from "@/pages/public/Careers";
 import CareerRole from "@/pages/public/CareerRole";
 import CareerApply from "@/pages/public/CareerApply";
+import { IS_HIRING } from "@/data/careers";
 import Privacy from "@/pages/public/Privacy";
 import { Loader2 } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
@@ -57,9 +58,10 @@ function PublicRoutes() {
     <Routes>
       <Route path="/about" element={<About />} />
       <Route path="/journey" element={<Journey />} />
-      <Route path="/careers" element={<Careers />} />
-      <Route path="/careers/:roleId" element={<CareerRole />} />
-      <Route path="/careers/:roleId/apply" element={<CareerApply />} />
+      {/* The careers pages are hidden while V-Vet isn't hiring: their links go to the home page. */}
+      <Route path="/careers" element={IS_HIRING ? <Careers /> : <Navigate to="/" replace />} />
+      <Route path="/careers/:roleId" element={IS_HIRING ? <CareerRole /> : <Navigate to="/" replace />} />
+      <Route path="/careers/:roleId/apply" element={IS_HIRING ? <CareerApply /> : <Navigate to="/" replace />} />
       <Route path="/privacy" element={<Privacy />} />
     </Routes>
   );

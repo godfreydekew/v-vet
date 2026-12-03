@@ -1,8 +1,10 @@
-// Open roles on the public careers page. The id must match OPEN_ROLES in
-// backend/app/api/routes/careers.py, which accepts the applications.
+// Roles on the public careers page. Only roles with isOpen: true are shown and accept
+// applications; the id must also be in OPEN_ROLES in backend/app/api/routes/careers.py.
 
 export type Role = {
   id: string;
+  // Set to true to list the role again and accept applications.
+  isOpen: boolean;
   title: string;
   terms: string[];
   summary: string;
@@ -18,6 +20,7 @@ export type Role = {
 export const ROLES: Role[] = [
   {
     id: "software-engineer",
+    isOpen: false,
     title: "Software Engineer",
     terms: ["Contract", "Remote, within Zimbabwe", "1-month probation"],
     summary:
@@ -77,6 +80,11 @@ export const HIRING_STEPS = [
   },
 ];
 
+export const OPEN_ROLES: Role[] = ROLES.filter((role) => role.isOpen);
+
+export const IS_HIRING = OPEN_ROLES.length > 0;
+
+// Only open roles: a closed role's page and form send the visitor back to /careers.
 export function getRole(id: string | undefined): Role | undefined {
-  return ROLES.find((role) => role.id === id);
+  return OPEN_ROLES.find((role) => role.id === id);
 }
