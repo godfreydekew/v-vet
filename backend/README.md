@@ -120,31 +120,33 @@ Nevertheless, if it doesn't detect a change but a syntax error, it will just sto
 
 ## Backend tests
 
-To test the backend run:
+The tests run with Pytest, modify and add tests to `./backend/tests/`.
+
+### Test database
+
+The tests never use the database in `backend/.env`. Each test run starts a throwaway Postgres in Docker (with [testcontainers](https://testcontainers-python.readthedocs.io/)), builds the schema with `alembic upgrade head`, runs the tests against it, and deletes the container when the run ends. A guard in `tests/conftest.py` stops the run if it is connected to anything other than that local test database.
+
+### Running the tests
+
+Docker Desktop must be running. Otherwise the run fails at the start with "failed to connect to the docker API".
+
+From the `backend` directory, run:
+
+```console
+$ uv run pytest
+```
+
+Extra arguments are passed to Pytest as usual, for example `uv run pytest -x` to stop on the first error.
+
+To also get a coverage report, run:
 
 ```console
 $ bash ./scripts/test.sh
 ```
 
-The tests run with Pytest, modify and add tests to `./backend/tests/`.
+Besides the test container, you'll briefly see `testcontainers/ryuk` in Docker. It's testcontainers' clean-up helper: it removes the test container even if a run crashes, then exits.
 
-If you use GitHub Actions the tests will run automatically.
-
-### Test running stack
-
-If your stack is already up and you just want to run the tests, you can use:
-
-```bash
-docker compose exec backend bash scripts/tests-start.sh
-```
-
-That `/app/scripts/tests-start.sh` script just calls `pytest` after making sure that the rest of the stack is running. If you need to pass extra arguments to `pytest`, you can pass them to that command and they will be forwarded.
-
-For example, to stop on first error:
-
-```bash
-docker compose exec backend bash scripts/tests-start.sh -x
-```
+Run the tests on your machine, not inside the `backend` container: the tests start their own Docker container, which doesn't work from inside another container.
 
 ### Test Coverage
 
