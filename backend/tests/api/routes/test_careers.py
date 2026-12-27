@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.routes import careers
 from app.core.config import settings
 
 URL = f"{settings.API_V1_STR}/careers/applications"
@@ -27,6 +28,13 @@ def _form(**overrides: str) -> dict[str, str]:
 
 def _cv(name: str = "cv.pdf", data: bytes = b"%PDF-1.4 cv") -> dict:
     return {"cv": (name, data, "application/pdf")}
+
+
+@pytest.fixture(autouse=True)
+def open_role():
+    # V-Vet isn't hiring right now, so the tests open a role for themselves.
+    with patch.dict(careers.OPEN_ROLES, {"software-engineer": "Software Engineer"}):
+        yield
 
 
 @pytest.fixture
@@ -129,3 +137,9 @@ def test_application_fails_cleanly_when_emails_not_configured(
 
     assert r.status_code == 503
     send.assert_not_called()
+
+
+def test_application_for_a_closed_role_is_refused(client: TestClient) -> None:
+    with patch.dict(careers.OPEN_ROLES, {}, clear=True):
+        response = client.post(URL, data=_form(), files=_cv())
+    assert response.status_code == 404

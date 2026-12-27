@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -52,8 +53,8 @@ def test_delete_livestock_cascade(client: TestClient, db: Session, normal_user_t
 
     # Create related records
     obs = HealthObservation(livestock_id=animal.id, logged_by=user_id, symptoms="Cough")
-    treat = Treatment(livestock_id=animal.id, logged_by=user_id, treatment_name="Meds", date_given="2026-08-01", administered_by="farmer")
-    vax = Vaccination(livestock_id=animal.id, logged_by=user_id, vaccine_name="FMD", date_given="2026-08-01", administered_by="farmer")
+    treat = Treatment(livestock_id=animal.id, logged_by=user_id, treatment_name="Meds", date_given=date(2026, 8, 1), administered_by="farmer")
+    vax = Vaccination(livestock_id=animal.id, logged_by=user_id, vaccine_name="FMD", date_given=date(2026, 8, 1), administered_by="farmer")
     vet_req = VetRequest(livestock_id=animal.id, farm_id=farm.id, farmer_id=user_id, urgency="medium")
 
     db.add(obs)
