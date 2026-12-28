@@ -30,7 +30,9 @@ INTENT_IDS: set[str] = {
     "my_animals",
 }
 
-INTENT_FAILED_MESSAGE = "Sorry, I couldn't start that just now. Please try again from the *menu*."
+INTENT_FAILED_MESSAGE = (
+    "Sorry, I couldn't start that just now. Please try again from the *menu*."
+)
 
 
 class WhatsAppConversationService:
@@ -87,7 +89,9 @@ class WhatsAppConversationService:
                 reply = flow.handle_selection(animal_id, user, session)
                 # An empty reply means the follow-up questions already sent their own message.
                 if reply:
-                    self._send_and_persist(session=session, user=user, phone=phone, reply=reply)
+                    self._send_and_persist(
+                        session=session, user=user, phone=phone, reply=reply
+                    )
                 return
 
         # Farmer tapped "Show more animals" — herds over 9 are paginated
@@ -100,9 +104,14 @@ class WhatsAppConversationService:
             if isinstance(flow, ReportSicknessFlow):
                 offset_str = message_body.removeprefix("sickness_more_")
                 offset = int(offset_str) if offset_str.isdigit() else 0
-                if flow.show_more(offset=offset, phone=phone, user=user, session=session):
+                if flow.show_more(
+                    offset=offset, phone=phone, user=user, session=session
+                ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[More animals sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[More animals sent]",
                     )
                 return
 
@@ -118,7 +127,10 @@ class WhatsAppConversationService:
                     animal_id=animal_id, phone=phone, user=user, session=session
                 ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[Calving details form sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[Calving details form sent]",
                     )
                 return
 
@@ -131,9 +143,14 @@ class WhatsAppConversationService:
             if isinstance(flow, RecordBirthFlow):
                 offset_str = message_body.removeprefix("birth_more_")
                 offset = int(offset_str) if offset_str.isdigit() else 0
-                if flow.show_more(offset=offset, phone=phone, user=user, session=session):
+                if flow.show_more(
+                    offset=offset, phone=phone, user=user, session=session
+                ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[More animals sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[More animals sent]",
                     )
                 return
 
@@ -149,7 +166,10 @@ class WhatsAppConversationService:
                     animal_id=animal_id, phone=phone, user=user, session=session
                 ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[Cause of death question sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[Cause of death question sent]",
                     )
                 return
 
@@ -162,9 +182,14 @@ class WhatsAppConversationService:
             if isinstance(flow, RecordDeathFlow):
                 offset_str = message_body.removeprefix("death_more_")
                 offset = int(offset_str) if offset_str.isdigit() else 0
-                if flow.show_more(offset=offset, phone=phone, user=user, session=session):
+                if flow.show_more(
+                    offset=offset, phone=phone, user=user, session=session
+                ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[More animals sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[More animals sent]",
                     )
                 return
 
@@ -179,7 +204,10 @@ class WhatsAppConversationService:
                     row_id=message_body, phone=phone, user=user, session=session
                 ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[Date of death question sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[Date of death question sent]",
                     )
                 return
 
@@ -190,9 +218,13 @@ class WhatsAppConversationService:
 
             flow = FLOW_REGISTRY.get(RecordDeathFlow.flow_id)
             if isinstance(flow, RecordDeathFlow):
-                reply = flow.handle_date_selection(row_id=message_body, user=user, session=session)
+                reply = flow.handle_date_selection(
+                    row_id=message_body, user=user, session=session
+                )
                 if reply:
-                    self._send_and_persist(session=session, user=user, phone=phone, reply=reply)
+                    self._send_and_persist(
+                        session=session, user=user, phone=phone, reply=reply
+                    )
                 return
 
         # Farmer tapped an animal in the "My Animals" view list.
@@ -205,10 +237,15 @@ class WhatsAppConversationService:
                 animal_id = message_body.removeprefix("view_animal_")
                 reply = flow.handle_view(animal_id, user, session)
                 if reply:
-                    self._send_and_persist(session=session, user=user, phone=phone, reply=reply)
+                    self._send_and_persist(
+                        session=session, user=user, phone=phone, reply=reply
+                    )
                 else:
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[Animal photo + profile sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[Animal photo + profile sent]",
                     )
                 return
 
@@ -221,9 +258,14 @@ class WhatsAppConversationService:
             if isinstance(flow, MyAnimalsFlow):
                 offset_str = message_body.removeprefix("view_more_")
                 offset = int(offset_str) if offset_str.isdigit() else 0
-                if flow.show_more(offset=offset, phone=phone, user=user, session=session):
+                if flow.show_more(
+                    offset=offset, phone=phone, user=user, session=session
+                ):
                     self._persist_assistant(
-                        session=session, user=user, phone=phone, content="[More animals sent]"
+                        session=session,
+                        user=user,
+                        phone=phone,
+                        content="[More animals sent]",
                     )
                 return
 
@@ -235,7 +277,9 @@ class WhatsAppConversationService:
             flow = OutcomeFollowUpFlow()
             reply = flow.handle_reply(row_id=message_body, user=user, session=session)
             if reply:
-                self._send_and_persist(session=session, user=user, phone=phone, reply=reply)
+                self._send_and_persist(
+                    session=session, user=user, phone=phone, reply=reply
+                )
             return
 
         # Farmer tapped an answer in the deterministic "basic context"
@@ -251,10 +295,15 @@ class WhatsAppConversationService:
                 reply = flow.complete_and_record(
                     triage_session=completed_session, user=user, session=session
                 )
-                self._send_and_persist(session=session, user=user, phone=phone, reply=reply)
+                self._send_and_persist(
+                    session=session, user=user, phone=phone, reply=reply
+                )
             elif sent:
                 self._persist_assistant(
-                    session=session, user=user, phone=phone, content="[Context question sent]"
+                    session=session,
+                    user=user,
+                    phone=phone,
+                    content="[Context question sent]",
                 )
             return
 
@@ -295,7 +344,9 @@ class WhatsAppConversationService:
         button_id = None
         if message_type == "interactive":
             interactive = message_obj.get("interactive", {})
-            tapped = interactive.get("button_reply") or interactive.get("list_reply") or {}
+            tapped = (
+                interactive.get("button_reply") or interactive.get("list_reply") or {}
+            )
             button_id = tapped.get("id")
 
         return IncomingMessage(
@@ -449,7 +500,10 @@ class WhatsAppConversationService:
             # The handler already sent its own interactive message (e.g. an
             # animal list or the next step's buttons) as a side effect.
             self._persist_assistant(
-                session=session, user=user, phone=phone, content=f"[Form handled: {flow_token}]"
+                session=session,
+                user=user,
+                phone=phone,
+                content=f"[Form handled: {flow_token}]",
             )
 
     # ------------------------------------------------------------------

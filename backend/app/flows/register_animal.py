@@ -19,11 +19,11 @@ logger = logging.getLogger(__name__)
 STEP_FORM_SENT = "form_sent"
 STEP_DONE = "done"
 
-SAVE_FAILED_MESSAGE = "Sorry, something went wrong saving your animal. Please try again from the *menu*."
-FORM_MESSAGE = "Fill in your animal's details. All fields are optional."
-FORM_INVALID_MESSAGE = (
-    "Sorry, some details in the form weren't right. Please tap *Register Animal* in the *menu* to try again."
+SAVE_FAILED_MESSAGE = (
+    "Sorry, something went wrong saving your animal. Please try again from the *menu*."
 )
+FORM_MESSAGE = "Fill in your animal's details. All fields are optional."
+FORM_INVALID_MESSAGE = "Sorry, some details in the form weren't right. Please tap *Register Animal* in the *menu* to try again."
 
 
 class RegisterAnimalFlow(BaseFlow):
@@ -33,9 +33,17 @@ class RegisterAnimalFlow(BaseFlow):
 
     flow_id = "register_animal"
 
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         if not settings.FLOW_ID_REGISTER_ANIMAL:
-            logger.warning("[RegisterAnimalFlow] FLOW_ID_REGISTER_ANIMAL not configured")
+            logger.warning(
+                "[RegisterAnimalFlow] FLOW_ID_REGISTER_ANIMAL not configured"
+            )
             return False
         response = send_flow_message(
             phone=phone,
@@ -45,7 +53,9 @@ class RegisterAnimalFlow(BaseFlow):
             cta="Register Animal",
             screen="REGISTER_ANIMAL",
         )
-        logger.info(f"[RegisterAnimalFlow] Sent flow to {phone}: {response.status_code} — {response.text}")
+        logger.info(
+            f"[RegisterAnimalFlow] Sent flow to {phone}: {response.status_code} — {response.text}"
+        )
         if response.status_code != 200:
             logger.warning(
                 "[RegisterAnimalFlow] Failed to send flow %s: %s",
@@ -58,32 +68,42 @@ class RegisterAnimalFlow(BaseFlow):
         return True
 
     def handle(self, data: dict, user: WhatsAppUser, session: Session) -> str:
-        logger.info("[RegisterAnimalFlow] Handling flow submission for %s: %s", user.phone, data)
+        logger.info(
+            "[RegisterAnimalFlow] Handling flow submission for %s: %s", user.phone, data
+        )
 
         try:
             form = RegisterAnimalForm.model_validate(data)
         except ValidationError as error:
-            logger.warning("[RegisterAnimalFlow] Invalid form from %s: %s", user.phone, error)
+            logger.warning(
+                "[RegisterAnimalFlow] Invalid form from %s: %s", user.phone, error
+            )
             self._close_active_state_as_failed(session=session, user=user)
             return FORM_INVALID_MESSAGE
 
         return self._register_from_form(form=form, user=user, session=session)
 
     def describe(self, state: ConversationState) -> str:
-        minutes = int((datetime.now(timezone.utc) - state.started_at).total_seconds() // 60)
+        minutes = int(
+            (datetime.now(timezone.utc) - state.started_at).total_seconds() // 60
+        )
         return (
             f"Registering an animal: V-Vet sent the registration form {minutes} minutes ago "
             "and the farmer hasn't submitted it yet."
         )
 
-    def _close_active_state_as_failed(self, *, session: Session, user: WhatsAppUser) -> None:
+    def _close_active_state_as_failed(
+        self, *, session: Session, user: WhatsAppUser
+    ) -> None:
         from app.assistant.state import close_state, get_active_state
 
         state = get_active_state(session=session, user=user)
         if state is not None and state.flow == self.flow_id:
             close_state(session=session, state=state, status="failed")
 
-    def _register_from_form(self, *, form: RegisterAnimalForm, user: WhatsAppUser, session: Session) -> str:
+    def _register_from_form(
+        self, *, form: RegisterAnimalForm, user: WhatsAppUser, session: Session
+    ) -> str:
         """Save the animal from the submitted form and close the farmer's register_animal state."""
         from app.assistant.state import (
             close_state,
@@ -99,7 +119,9 @@ class RegisterAnimalFlow(BaseFlow):
         state = get_active_state(session=session, user=user)
         if state is None or state.flow != self.flow_id:
             # A form submitted from an older message: record it as its own attempt.
-            state = start_state(session=session, user=user, flow=self.flow_id, step=STEP_FORM_SENT)
+            state = start_state(
+                session=session, user=user, flow=self.flow_id, step=STEP_FORM_SENT
+            )
 
         try:
             animal = create_livestock_from_whatsapp(
@@ -113,7 +135,9 @@ class RegisterAnimalFlow(BaseFlow):
                 date_of_birth=form.date_of_birth,
             )
         except Exception:
-            logger.exception("[RegisterAnimalFlow] Saving the animal failed for %s", user.phone)
+            logger.exception(
+                "[RegisterAnimalFlow] Saving the animal failed for %s", user.phone
+            )
             session.rollback()
             close_state(session=session, state=state, status="failed")
             return SAVE_FAILED_MESSAGE
@@ -145,7 +169,10 @@ def _save_photo(*, session: Session, animal: Livestock, photo: Any) -> None:
             return
         image_bytes, content_type, filename = downloaded
         image_url = upload_livestock_image_bytes(
-            image_bytes, filename=filename, content_type=content_type, livestock_id=str(animal.id)
+            image_bytes,
+            filename=filename,
+            content_type=content_type,
+            livestock_id=str(animal.id),
         )
         if image_url is None:
             return
@@ -155,18 +182,26 @@ def _save_photo(*, session: Session, animal: Livestock, photo: Any) -> None:
             image_in=LivestockImageCreate(image_url=image_url, is_primary=True),
         )
     except Exception:
-        logger.exception("[RegisterAnimalFlow] Saving the photo failed for %s", animal.id)
+        logger.exception(
+            "[RegisterAnimalFlow] Saving the photo failed for %s", animal.id
+        )
         session.rollback()
 
 
 def _confirmation_message(animal: Livestock) -> str:
-    title = f"*{animal.name}* is registered" if animal.name else "Your animal is registered"
+    title = (
+        f"*{animal.name}* is registered" if animal.name else "Your animal is registered"
+    )
     lines = [f"✅ {title}.", "", f"Tag: {animal.tag_number}"]
     if animal.breed:
         lines.append(f"Breed: {animal.breed}")
     if animal.gender:
         lines.append(f"Gender: {animal.gender.capitalize()}")
-    lines.append(f"Date of birth: {animal.date_of_birth}" if animal.date_of_birth else "Date of birth: not given")
+    lines.append(
+        f"Date of birth: {animal.date_of_birth}"
+        if animal.date_of_birth
+        else "Date of birth: not given"
+    )
     if animal.weight_kg:
         lines.append(f"Weight: {animal.weight_kg:g}kg")
     return "\n".join(lines)

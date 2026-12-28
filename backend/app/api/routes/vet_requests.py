@@ -175,7 +175,11 @@ def update_vet_request(
     update_data = body.model_dump(exclude_unset=True)
 
     # Farmers can only cancel
-    if not (current_user.is_superuser or current_user.is_admin or req.vet_id == current_user.id):
+    if not (
+        current_user.is_superuser
+        or current_user.is_admin
+        or req.vet_id == current_user.id
+    ):
         allowed = {"status"} if update_data.get("status") == "cancelled" else set()
         update_data = {k: v for k, v in update_data.items() if k in allowed}
 
@@ -209,7 +213,9 @@ def delete_vet_request(
 # ---------------------------------------------------------------------------
 
 
-@router.post("/{request_id}/response", response_model=VetResponsePublic, status_code=201)
+@router.post(
+    "/{request_id}/response", response_model=VetResponsePublic, status_code=201
+)
 def submit_vet_response(
     *,
     request_id: uuid.UUID,
@@ -220,7 +226,9 @@ def submit_vet_response(
     """Vet submits their response. Automatically marks the request as completed."""
     req = _get_request_or_404(session, request_id)
 
-    if req.vet_id != current_user.id and not (current_user.is_superuser or current_user.is_admin):
+    if req.vet_id != current_user.id and not (
+        current_user.is_superuser or current_user.is_admin
+    ):
         raise HTTPException(status_code=403, detail="Not enough privileges")
 
     # Check no duplicate response
@@ -228,7 +236,9 @@ def submit_vet_response(
         select(VetResponse).where(col(VetResponse.vet_request_id) == request_id)
     ).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Response already submitted for this request")
+        raise HTTPException(
+            status_code=409, detail="Response already submitted for this request"
+        )
 
     response = VetResponse(
         vet_request_id=request_id,

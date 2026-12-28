@@ -31,19 +31,32 @@ def evaluate_triage(
     trend: str | None = None,
     recent_calving: bool = False,
 ) -> TriageResult:
-    """Evaluates symptoms, danger screen inputs, and situational context to produce a triage result.
-    """
+    """Evaluates symptoms, danger screen inputs, and situational context to produce a triage result."""
     flags = [f.strip().lower() for f in (danger_flags or []) if f.strip()]
     sym_lower = (symptoms or "").lower()
 
     # Detect additional danger keywords from natural language text
-    if "cannot stand" in sym_lower or "cant stand" in sym_lower or "unable to stand" in sym_lower or "downer" in sym_lower:
+    if (
+        "cannot stand" in sym_lower
+        or "cant stand" in sym_lower
+        or "unable to stand" in sym_lower
+        or "downer" in sym_lower
+    ):
         if "cannot_stand" not in flags:
             flags.append("cannot_stand")
-    if "struggling to breathe" in sym_lower or "can't breathe" in sym_lower or "open mouth breathing" in sym_lower:
+    if (
+        "struggling to breathe" in sym_lower
+        or "can't breathe" in sym_lower
+        or "open mouth breathing" in sym_lower
+    ):
         if "breathing_difficulty" not in flags:
             flags.append("breathing_difficulty")
-    if "seizure" in sym_lower or "fit" in sym_lower or "unconscious" in sym_lower or "passed out" in sym_lower:
+    if (
+        "seizure" in sym_lower
+        or "fit" in sym_lower
+        or "unconscious" in sym_lower
+        or "passed out" in sym_lower
+    ):
         if "seizures_unconscious" not in flags:
             flags.append("seizures_unconscious")
     if "bleeding" in sym_lower or "blood gushing" in sym_lower:
@@ -70,9 +83,19 @@ def evaluate_triage(
 
     # 2. URGENT evaluation
     is_worsening = trend and trend.lower() in ("worsening", "worse")
-    not_eating_weak = "not eating" in sym_lower or "weak" in sym_lower or "reduced appetite" in sym_lower
+    not_eating_weak = (
+        "not eating" in sym_lower
+        or "weak" in sym_lower
+        or "reduced appetite" in sym_lower
+    )
 
-    if (is_worsening and not_eating_weak) or recent_calving or "fever" in sym_lower or "diarrhea" in sym_lower or "diarrhoea" in sym_lower:
+    if (
+        (is_worsening and not_eating_weak)
+        or recent_calving
+        or "fever" in sym_lower
+        or "diarrhea" in sym_lower
+        or "diarrhoea" in sym_lower
+    ):
         urgency = "Urgent"
         requires_vet = True
         rec = (
@@ -89,7 +112,12 @@ def evaluate_triage(
         )
 
     # 3. PROMPT REVIEW evaluation (e.g. sick 3+ days, or lameness/swelling)
-    if (symptom_duration_days is not None and symptom_duration_days >= 3) or "lame" in sym_lower or "limping" in sym_lower or "swelling" in sym_lower:
+    if (
+        (symptom_duration_days is not None and symptom_duration_days >= 3)
+        or "lame" in sym_lower
+        or "limping" in sym_lower
+        or "swelling" in sym_lower
+    ):
         urgency = "Prompt Review"
         requires_vet = False
         rec = (

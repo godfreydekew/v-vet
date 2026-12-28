@@ -39,7 +39,13 @@ class RecordBirthFlow(BaseFlow):
 
     flow_id = "record_birth"
 
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         from app.crud import get_livestock_for_user
         from app.flows.animal_list import MAX_ANIMALS
 
@@ -48,7 +54,10 @@ class RecordBirthFlow(BaseFlow):
 
         dam_count = len(
             get_livestock_for_user(
-                session=session, user_id=user.linked_user_id, limit=MAX_ANIMALS, gender="female"
+                session=session,
+                user_id=user.linked_user_id,
+                limit=MAX_ANIMALS,
+                gender="female",
             )
         )
         if dam_count == 0:
@@ -56,7 +65,9 @@ class RecordBirthFlow(BaseFlow):
             return self._send_no_mother_cows_message(phone=phone)
 
         # The list shows 9 cows at a time, with a "Show more animals" row for the rest.
-        sent = self.send_dam_list(phone=phone, user=user, session=session, message=message)
+        sent = self.send_dam_list(
+            phone=phone, user=user, session=session, message=message
+        )
         if sent:
             self.start_tracking(session=session, user=user, step=STEP_PICK_MOTHER)
         return sent
@@ -73,12 +84,21 @@ class RecordBirthFlow(BaseFlow):
         )
         return response.status_code == 200
 
-    def send_dam_list(self, *, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def send_dam_list(
+        self,
+        *,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="birth", message=message
         )
 
-    def show_more(self, *, offset: int, phone: str, user: WhatsAppUser, session: Session) -> bool:
+    def show_more(
+        self, *, offset: int, phone: str, user: WhatsAppUser, session: Session
+    ) -> bool:
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="birth", offset=offset
         )
@@ -93,10 +113,14 @@ class RecordBirthFlow(BaseFlow):
         the farmer didn't fill in, so the calf form may arrive with any field missing.
         """
         if "survived" in data:
-            return self._handle_calving_submission(data=data, user=user, session=session)
+            return self._handle_calving_submission(
+                data=data, user=user, session=session
+            )
         state = self.active_state(session=session, user=user)
         if state is not None and state.step == STEP_CALF_DETAILS:
-            return self._handle_calf_registration_submission(data=data, state=state, user=user, session=session)
+            return self._handle_calf_registration_submission(
+                data=data, state=state, user=user, session=session
+            )
         return "Sorry, something went wrong. Please send 'menu' and try again."
 
     def handle_dam_selection(
@@ -112,7 +136,12 @@ class RecordBirthFlow(BaseFlow):
         )
 
     def pin_and_ask_calving_details(
-        self, *, livestock_id: uuid.UUID, phone: str, user: WhatsAppUser, session: Session
+        self,
+        *,
+        livestock_id: uuid.UUID,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
     ) -> bool:
         from app.core.config import settings
         from app.crud import get_livestock_by_id_for_user
@@ -128,7 +157,9 @@ class RecordBirthFlow(BaseFlow):
             return False
 
         if not settings.FLOW_ID_RECORD_BIRTH:
-            logger.warning("[RecordBirthFlow] FLOW_ID_RECORD_BIRTH not configured — cannot send calving form.")
+            logger.warning(
+                "[RecordBirthFlow] FLOW_ID_RECORD_BIRTH not configured — cannot send calving form."
+            )
             return False
 
         dam_name = dam.name or dam.tag_number or "the mother cow"
@@ -151,7 +182,9 @@ class RecordBirthFlow(BaseFlow):
         )
         return True
 
-    def _handle_calving_submission(self, *, data: dict, user: WhatsAppUser, session: Session) -> str:
+    def _handle_calving_submission(
+        self, *, data: dict, user: WhatsAppUser, session: Session
+    ) -> str:
         """Step 1 submitted — save the answers in the farmer's state and send the calf's registration form."""
         state = self.active_state(session=session, user=user)
         if state is None or not state.data.get("mother_id"):
@@ -193,12 +226,21 @@ class RecordBirthFlow(BaseFlow):
             cta="Register Calf",
             screen="REGISTER_ANIMAL",
         )
-        return "" if response.status_code == 200 else (
-            "Sorry, something went wrong sending the calf details form. Please send 'menu' and try again."
+        return (
+            ""
+            if response.status_code == 200
+            else (
+                "Sorry, something went wrong sending the calf details form. Please send 'menu' and try again."
+            )
         )
 
     def _handle_calf_registration_submission(
-        self, *, data: dict, state: ConversationState, user: WhatsAppUser, session: Session
+        self,
+        *,
+        data: dict,
+        state: ConversationState,
+        user: WhatsAppUser,
+        session: Session,
     ) -> str:
         """Step 2 (reused register_animal form) submitted — create the calf and link it to the dam."""
         if not user.linked_user_id or not state.data.get("mother_id"):
@@ -207,10 +249,14 @@ class RecordBirthFlow(BaseFlow):
         from app.crud import get_livestock_by_id_for_user
 
         dam = get_livestock_by_id_for_user(
-            session=session, user_id=user.linked_user_id, livestock_id=uuid.UUID(state.data["mother_id"])
+            session=session,
+            user_id=user.linked_user_id,
+            livestock_id=uuid.UUID(state.data["mother_id"]),
         )
         if dam is None:
-            self.record_step(session=session, user=user, step=STEP_CALF_DETAILS, close_as="failed")
+            self.record_step(
+                session=session, user=user, step=STEP_CALF_DETAILS, close_as="failed"
+            )
             return "Sorry, something went wrong finding that cow. Please send 'menu' and try again."
 
         survived = bool(state.data.get("survived"))
@@ -261,8 +307,12 @@ class RecordBirthFlow(BaseFlow):
         )
 
         return self._build_confirmation(
-            dam=dam, calf=calf, survived=survived, calf_gender=calf_gender,
-            colostrum=colostrum, mastitis=mastitis,
+            dam=dam,
+            calf=calf,
+            survived=survived,
+            calf_gender=calf_gender,
+            colostrum=colostrum,
+            mastitis=mastitis,
         )
 
     def describe(self, state: ConversationState) -> str:
@@ -287,13 +337,17 @@ class RecordBirthFlow(BaseFlow):
         """Parse the calf form's date (YYYY-MM-DD). Missing or invalid dates are logged and left empty."""
         raw_date = (raw_date or "").strip()
         if not raw_date:
-            logger.error("[RecordBirthFlow] No calf date of birth submitted for %s", phone)
+            logger.error(
+                "[RecordBirthFlow] No calf date of birth submitted for %s", phone
+            )
             return None
         try:
             return date_cls.fromisoformat(raw_date)
         except ValueError:
             logger.error(
-                "[RecordBirthFlow] Invalid calf date of birth %r submitted for %s", raw_date, phone
+                "[RecordBirthFlow] Invalid calf date of birth %r submitted for %s",
+                raw_date,
+                phone,
             )
             return None
 

@@ -18,22 +18,38 @@ STEP_DONE = "done"
 
 
 class ReportSicknessFlow(BaseFlow):
-
     flow_id = "report_sickness"
 
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         # The list shows 9 animals at a time, with a "Show more animals" row for the rest.
-        sent = self.send_animal_list(phone=phone, user=user, session=session, message=message)
+        sent = self.send_animal_list(
+            phone=phone, user=user, session=session, message=message
+        )
         if sent:
             self.start_tracking(session=session, user=user, step=STEP_PICK_ANIMAL)
         return sent
 
-    def send_animal_list(self, *, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def send_animal_list(
+        self,
+        *,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="sickness", message=message
         )
 
-    def show_more(self, *, offset: int, phone: str, user: WhatsAppUser, session: Session) -> bool:
+    def show_more(
+        self, *, offset: int, phone: str, user: WhatsAppUser, session: Session
+    ) -> bool:
         """Send the next page of animals, triggered by the 'Show more animals' row."""
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="sickness", offset=offset
@@ -45,7 +61,9 @@ class ReportSicknessFlow(BaseFlow):
             "see handle_selection() instead."
         )
 
-    def handle_selection(self, animal_id: str, user: WhatsAppUser, session: Session) -> str:
+    def handle_selection(
+        self, animal_id: str, user: WhatsAppUser, session: Session
+    ) -> str:
         """Process the farmer tapping an animal in the list sent by start() / show_more().
 
         For now this goes straight to the follow-up questions, skipping the step where the
@@ -58,7 +76,9 @@ class ReportSicknessFlow(BaseFlow):
         try:
             parsed_id = uuid.UUID(animal_id)
         except ValueError:
-            return "Sorry, I couldn't find that animal. Please send 'menu' and try again."
+            return (
+                "Sorry, I couldn't find that animal. Please send 'menu' and try again."
+            )
 
         animal = (
             get_livestock_by_id_for_user(
@@ -68,7 +88,9 @@ class ReportSicknessFlow(BaseFlow):
             else None
         )
         if animal is None:
-            return "Sorry, I couldn't find that animal. Please send 'menu' and try again."
+            return (
+                "Sorry, I couldn't find that animal. Please send 'menu' and try again."
+            )
 
         animal_name = animal.name or animal.tag_number
         self.record_step(
@@ -87,7 +109,9 @@ class ReportSicknessFlow(BaseFlow):
             return "Sorry, I couldn't start the questions about this animal. Please send 'menu' and try again."
         return ""
 
-    def submit_symptoms(self, *, session: Session, user: WhatsAppUser, symptoms: str) -> str | None:
+    def submit_symptoms(
+        self, *, session: Session, user: WhatsAppUser, symptoms: str
+    ) -> str | None:
         """Hand the farmer's description to the sickness check, once the sick animal is chosen.
 
         The sickness check sends its own message: urgent advice, or the first follow-up question.
@@ -97,7 +121,11 @@ class ReportSicknessFlow(BaseFlow):
         from app.flows.report_sickness_context import TriageContextFlow
 
         state = get_active_state(session=session, user=user)
-        if state is None or state.flow != self.flow_id or state.step != STEP_DESCRIBE_SYMPTOMS:
+        if (
+            state is None
+            or state.flow != self.flow_id
+            or state.step != STEP_DESCRIBE_SYMPTOMS
+        ):
             return "V-Vet isn't waiting for symptoms right now."
         if not symptoms.strip():
             return "The symptoms were empty."

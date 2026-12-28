@@ -15,7 +15,19 @@ logger = logging.getLogger(__name__)
 GET_STARTED_BUTTON_ID = "guest_get_started"
 _GET_STARTED_BUTTON = {"id": GET_STARTED_BUTTON_ID, "title": "Get started"}
 
-_YES_WORDS = {"yes", "yeah", "yep", "sure", "ok", "okay", "y", "ehe", "hongu", "yebo", "👍"}
+_YES_WORDS = {
+    "yes",
+    "yeah",
+    "yep",
+    "sure",
+    "ok",
+    "okay",
+    "y",
+    "ehe",
+    "hongu",
+    "yebo",
+    "👍",
+}
 
 _HISTORY_LIMIT = 10
 
@@ -35,9 +47,7 @@ UNSUPPORTED_MESSAGE = (
     "Tap *Get started* below to set up your farm."
 )
 
-FORM_FAILED_MESSAGE = (
-    "Sorry, I couldn't open the setup form just now. Please tap *Get started* again in a minute."
-)
+FORM_FAILED_MESSAGE = "Sorry, I couldn't open the setup form just now. Please tap *Get started* again in a minute."
 
 # Fixed wording for a sick or injured animal, so the model never improvises
 # health advice. Languages without an entry use the model's reply instead.
@@ -78,7 +88,10 @@ def handle_guest_message(
         return
 
     guest_reply = _ask_model(
-        phone=message.phone, text=message.text, history=history, is_first_message=is_first_message
+        phone=message.phone,
+        text=message.text,
+        history=history,
+        is_first_message=is_first_message,
     )
     if guest_reply is None:
         _send_with_button(session=session, user=user, text=WELCOME_MESSAGE)
@@ -114,7 +127,10 @@ def _ask_model(
         return None
 
     logger.info(
-        "[Guest] %s intent=%s language=%s", phone, guest_reply.intent, guest_reply.language
+        "[Guest] %s intent=%s language=%s",
+        phone,
+        guest_reply.intent,
+        guest_reply.language,
     )
     return guest_reply
 
@@ -134,7 +150,12 @@ def _start_onboarding(*, session: Session, user: WhatsAppUser) -> None:
 
     flow = FLOW_REGISTRY.get(OnboardingFlow.flow_id)
     if isinstance(flow, OnboardingFlow) and flow.start(user.phone, user, session):
-        save_message(session=session, user=user, role="assistant", content="[Onboarding form sent]")
+        save_message(
+            session=session,
+            user=user,
+            role="assistant",
+            content="[Onboarding form sent]",
+        )
         return
     _send_with_button(session=session, user=user, text=FORM_FAILED_MESSAGE)
 
@@ -144,7 +165,9 @@ def _send_with_button(*, session: Session, user: WhatsAppUser, text: str) -> Non
 
 
 def _load_history(*, session: Session, phone: str) -> list[ChatMessage]:
-    past_messages = get_conversation_history(session=session, phone=phone, limit=_HISTORY_LIMIT)
+    past_messages = get_conversation_history(
+        session=session, phone=phone, limit=_HISTORY_LIMIT
+    )
     history: list[ChatMessage] = []
     for past in past_messages:
         if past.role == "farmer":
@@ -152,4 +175,3 @@ def _load_history(*, session: Session, phone: str) -> list[ChatMessage]:
         else:
             history.append({"role": "assistant", "content": past.content})
     return history
-

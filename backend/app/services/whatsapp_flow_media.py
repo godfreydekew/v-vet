@@ -1,9 +1,10 @@
 import base64
 import logging
 from typing import Any
+
 import requests
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from app.core.config import settings
 from app.services.whatsapp.client import download_media
@@ -46,9 +47,15 @@ def fetch_media_url_by_id(media_id: str) -> str | None:
         if resp.status_code == 200:
             data = resp.json()
             return data.get("url")
-        logger.warning("[WhatsAppFlowMedia] Media ID lookup failed %s: %s", resp.status_code, resp.text)
+        logger.warning(
+            "[WhatsAppFlowMedia] Media ID lookup failed %s: %s",
+            resp.status_code,
+            resp.text,
+        )
     except Exception as err:
-        logger.exception("[WhatsAppFlowMedia] Error fetching media URL for ID %s: %s", media_id, err)
+        logger.exception(
+            "[WhatsAppFlowMedia] Error fetching media URL for ID %s: %s", media_id, err
+        )
     return None
 
 
@@ -102,5 +109,8 @@ def download_whatsapp_flow_media(photo_data: Any) -> tuple[bytes, str, str] | No
             if raw_bytes:
                 return raw_bytes, "image/jpeg", f"{media_id}.jpg"
 
-    logger.warning("[WhatsAppFlowMedia] Unable to extract or download media from payload: %s", photo_data)
+    logger.warning(
+        "[WhatsAppFlowMedia] Unable to extract or download media from payload: %s",
+        photo_data,
+    )
     return None

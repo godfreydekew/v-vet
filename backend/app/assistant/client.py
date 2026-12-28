@@ -1,5 +1,4 @@
-"""Calls AI models, tracks retries, timeouts, logging
-"""
+"""Calls AI models, tracks retries, timeouts, logging"""
 
 import json
 import logging
@@ -129,6 +128,10 @@ def generate_with_tools(
             tools=tools,
         )
     else:
-        logger.warning("[AI] %s still calling tools after %d rounds", chosen_model, _MAX_TOOL_ROUNDS)
+        logger.warning(
+            "[AI] %s still calling tools after %d rounds",
+            chosen_model,
+            _MAX_TOOL_ROUNDS,
+        )
 
     return response.output_text.strip()

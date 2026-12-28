@@ -9,6 +9,7 @@ from app.api.deps import (
     CurrentUser,
     SessionDep,
     get_current_active_superuser,
+    get_current_user,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
@@ -28,8 +29,12 @@ from app.utils import generate_new_account_email, send_email
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.get("/vets", response_model=UsersPublic)
-def list_vets(session: SessionDep, current_user: CurrentUser) -> Any:
+@router.get(
+    "/vets",
+    dependencies=[Depends(get_current_user)],
+    response_model=UsersPublic,
+)
+def list_vets(session: SessionDep) -> Any:
     """List all active vet users. Accessible to any authenticated user so farmers can pick a vet."""
     vets = session.exec(
         select(User)

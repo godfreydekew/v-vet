@@ -116,6 +116,7 @@ __all__ = [
     # SQLModel
     "SQLModel",
     # Shared
+    "BroadcastEmailRequest",
     "Message",
     "NewPassword",
     "Token",

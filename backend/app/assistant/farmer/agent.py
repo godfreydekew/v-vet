@@ -17,8 +17,12 @@ _FARMER_DIR = Path(__file__).parent
 _ASSISTANT_DIR = _FARMER_DIR.parent
 
 # Read once when the server starts; editing these files needs a restart.
-_FACT_SHEET = (_ASSISTANT_DIR / "knowledge" / "vvet_facts.md").read_text(encoding="utf-8")
-_JD_TEMPLATE = (_ASSISTANT_DIR / "knowledge" / "january_disease_theileriosis.md").read_text(encoding="utf-8")
+_FACT_SHEET = (_ASSISTANT_DIR / "knowledge" / "vvet_facts.md").read_text(
+    encoding="utf-8"
+)
+_JD_TEMPLATE = (
+    _ASSISTANT_DIR / "knowledge" / "january_disease_theileriosis.md"
+).read_text(encoding="utf-8")
 _PROMPT_TEMPLATE = (_FARMER_DIR / "prompt.md").read_text(encoding="utf-8")
 
 FARMER_INSTRUCTIONS = _PROMPT_TEMPLATE.replace("{fact_sheet}", _FACT_SHEET).replace(
@@ -30,11 +34,15 @@ _HISTORY_LIMIT = 20
 FAILED_MESSAGE = "Sorry, something went wrong on my side. Please try again in a moment."
 
 
-def handle_farmer_message(*, session: Session, user: WhatsAppUser, message: IncomingMessage) -> None:
+def handle_farmer_message(
+    *, session: Session, user: WhatsAppUser, message: IncomingMessage
+) -> None:
     """Reply to a text (or transcribed voice) message from an onboarded farmer."""
     save_message(session=session, user=user, role="farmer", content=message.text or "")
 
-    system_prompt = FARMER_INSTRUCTIONS + "\n\n" + build_farmer_context(session=session, user=user)
+    system_prompt = (
+        FARMER_INSTRUCTIONS + "\n\n" + build_farmer_context(session=session, user=user)
+    )
     history = _load_history(session=session, user=user)
 
     def run_farmer_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -57,7 +65,9 @@ def handle_farmer_message(*, session: Session, user: WhatsAppUser, message: Inco
 
 def _load_history(*, session: Session, user: WhatsAppUser) -> list[ChatMessage]:
     """The last messages in this chat, oldest first, including the one just received."""
-    past_messages = get_conversation_history(session=session, phone=user.phone, limit=_HISTORY_LIMIT)
+    past_messages = get_conversation_history(
+        session=session, phone=user.phone, limit=_HISTORY_LIMIT
+    )
     history: list[ChatMessage] = []
     for past in past_messages:
         if past.role == "farmer":

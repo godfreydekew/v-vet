@@ -17,7 +17,9 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def get_active_state(*, session: Session, user: WhatsAppUser) -> ConversationState | None:
+def get_active_state(
+    *, session: Session, user: WhatsAppUser
+) -> ConversationState | None:
     """The farmer's active flow, or None. An expired one is closed as abandoned first."""
     state = session.exec(
         select(ConversationState)
@@ -34,7 +36,12 @@ def get_active_state(*, session: Session, user: WhatsAppUser) -> ConversationSta
 
 
 def start_state(
-    *, session: Session, user: WhatsAppUser, flow: str, step: str, data: dict[str, Any] | None = None
+    *,
+    session: Session,
+    user: WhatsAppUser,
+    flow: str,
+    step: str,
+    data: dict[str, Any] | None = None,
 ) -> ConversationState:
     """Begin a flow. The flow the farmer was in before, if any, is closed as abandoned."""
     current = get_active_state(session=session, user=user)

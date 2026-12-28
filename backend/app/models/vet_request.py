@@ -64,7 +64,9 @@ class VetRequest(VetRequestBase, table=True):
     livestock_id: uuid.UUID = Field(foreign_key="livestock.id", ondelete="CASCADE")
     farm_id: uuid.UUID = Field(foreign_key="farm.id", ondelete="CASCADE")
     farmer_id: uuid.UUID = Field(foreign_key="user.id", ondelete="CASCADE")
-    vet_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", ondelete="SET NULL")
+    vet_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL"
+    )
     # Literal → str: SQLAlchemy doesn't understand Literal types.
     status: str = "pending"
     urgency: str = "medium"  # type: ignore[assignment]

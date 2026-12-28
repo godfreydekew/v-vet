@@ -2,8 +2,6 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import delete, update
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, func, select
 
 from app import crud
@@ -17,7 +15,6 @@ from app.models import (
     Livestock,
     LivestockCreate,
     LivestockImage,
-    LivestockImageAnalyzeRequest,
     LivestockImageCreate,
     LivestockImagePublic,
     LivestockImagesPublic,
@@ -33,9 +30,6 @@ from app.models import (
     VaccinationBase,
     VaccinationPublic,
     VaccinationsPublic,
-    VetRequest,
-    VetResponse,
-    WhatsAppUser,
 )
 
 router = APIRouter(prefix="/livestock", tags=["livestock"])
@@ -90,7 +84,9 @@ def list_livestock(
         items = session.exec(
             stmt.order_by(col(Livestock.created_at).desc()).offset(skip).limit(limit)
         ).all()
-    serialized = crud.serialize_livestock_list(session=session, livestock_items=list(items))
+    serialized = crud.serialize_livestock_list(
+        session=session, livestock_items=list(items)
+    )
     return LivestocksPublic(data=serialized, count=count)
 
 
@@ -177,7 +173,9 @@ def list_livestock_images(
     )
 
 
-@router.post("/{livestock_id}/images", response_model=LivestockImagePublic, status_code=201)
+@router.post(
+    "/{livestock_id}/images", response_model=LivestockImagePublic, status_code=201
+)
 def add_livestock_image(
     *,
     livestock_id: uuid.UUID,

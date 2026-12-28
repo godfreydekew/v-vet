@@ -141,5 +141,7 @@ def list_farm_livestock(
         .offset(skip)
         .limit(limit)
     ).all()
-    serialized = crud.serialize_livestock_list(session=session, livestock_items=list(items))
+    serialized = crud.serialize_livestock_list(
+        session=session, livestock_items=list(items)
+    )
     return LivestocksPublic(data=serialized, count=count)

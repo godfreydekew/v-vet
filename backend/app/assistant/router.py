@@ -1,4 +1,3 @@
-
 import logging
 
 from sqlmodel import Session
@@ -37,5 +36,7 @@ def _mark_read(message_id: str) -> None:
     response = mark_whatsapp_message_as_read(message_id)
     if response.status_code != 200:
         logger.warning(
-            "[Router] Failed to mark as read %s: %s", response.status_code, response.text
+            "[Router] Failed to mark as read %s: %s",
+            response.status_code,
+            response.text,
         )

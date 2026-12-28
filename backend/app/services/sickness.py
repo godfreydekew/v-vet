@@ -29,7 +29,6 @@ def record_sickness_report(
     animal: Livestock,
     symptoms: str,
     danger_flags: list[str] | None = None,
-    duration: str | None = None,
     symptom_duration_days: int | None = None,
     trend: str | None = None,
 ) -> SicknessReportResult:

@@ -20,7 +20,7 @@ _OUTCOME_ACK = {
 class OutcomeFollowUpFlow:
     """
     Handles the Better/Same/Worse tap sent by OutcomeFollowUpJob's WhatsApp
-    check-in. 
+    check-in.
     """
 
     def handle_reply(
@@ -54,7 +54,7 @@ class OutcomeFollowUpFlow:
 
     @staticmethod
     def _parse_row_id(row_id: str) -> tuple[uuid.UUID, str] | None:
-        body = row_id[len(_ROW_PREFIX):]
+        body = row_id[len(_ROW_PREFIX) :]
         if "::" not in body:
             return None
         id_str, outcome = body.split("::", 1)

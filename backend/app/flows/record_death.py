@@ -43,20 +43,37 @@ class RecordDeathFlow(BaseFlow):
 
     flow_id = "record_death"
 
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         logger.info(f"[RecordDeathFlow] Starting record death for {user.phone}")
         # The list shows 9 animals at a time, with a "Show more animals" row for the rest.
-        sent = self.send_animal_list(phone=phone, user=user, session=session, message=message)
+        sent = self.send_animal_list(
+            phone=phone, user=user, session=session, message=message
+        )
         if sent:
             self.start_tracking(session=session, user=user, step=STEP_PICK_ANIMAL)
         return sent
 
-    def send_animal_list(self, *, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def send_animal_list(
+        self,
+        *,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="death", message=message
         )
 
-    def show_more(self, *, offset: int, phone: str, user: WhatsAppUser, session: Session) -> bool:
+    def show_more(
+        self, *, offset: int, phone: str, user: WhatsAppUser, session: Session
+    ) -> bool:
         return send_interactive_animal_list(
             phone=phone, user=user, session=session, intent="death", offset=offset
         )
@@ -73,10 +90,17 @@ class RecordDeathFlow(BaseFlow):
             parsed_id = uuid.UUID(animal_id)
         except ValueError:
             return False
-        return self.pin_and_ask_cause(livestock_id=parsed_id, phone=phone, user=user, session=session)
+        return self.pin_and_ask_cause(
+            livestock_id=parsed_id, phone=phone, user=user, session=session
+        )
 
     def pin_and_ask_cause(
-        self, *, livestock_id: uuid.UUID, phone: str, user: WhatsAppUser, session: Session
+        self,
+        *,
+        livestock_id: uuid.UUID,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
     ) -> bool:
         """
         Stores the chosen animal in the farmer's state and sends the cause-of-death
@@ -100,9 +124,16 @@ class RecordDeathFlow(BaseFlow):
             session=session,
             user=user,
             step=STEP_PICK_CAUSE,
-            data={"animal_id": str(animal.id), "animal_name": animal_name, "cause": None},
+            data={
+                "animal_id": str(animal.id),
+                "animal_name": animal_name,
+                "cause": None,
+            },
         )
-        rows = [{"id": f"{_CAUSE_PREFIX}{key}", "title": label} for key, label in _CAUSE_OPTIONS]
+        rows = [
+            {"id": f"{_CAUSE_PREFIX}{key}", "title": label}
+            for key, label in _CAUSE_OPTIONS
+        ]
         response = send_list_message(
             phone=phone,
             body=f"We are thinking of you. What was the primary cause of death for {animal_name}?",
@@ -115,14 +146,20 @@ class RecordDeathFlow(BaseFlow):
         self, *, row_id: str, phone: str, user: WhatsAppUser, session: Session
     ) -> bool:
         state = self.active_state(session=session, user=user)
-        if state is None or not state.data.get("animal_id") or not row_id.startswith(_CAUSE_PREFIX):
+        if (
+            state is None
+            or not state.data.get("animal_id")
+            or not row_id.startswith(_CAUSE_PREFIX)
+        ):
             # No animal chosen yet, or a stale tap from an earlier/abandoned attempt — ignore.
             return False
         cause = row_id.removeprefix(_CAUSE_PREFIX)
         if cause not in _CAUSE_LABELS:
             return False
 
-        self.record_step(session=session, user=user, step=STEP_PICK_DATE, data={"cause": cause})
+        self.record_step(
+            session=session, user=user, step=STEP_PICK_DATE, data={"cause": cause}
+        )
         return self._ask_date(phone=phone)
 
     def _ask_date(self, *, phone: str) -> bool:
@@ -134,7 +171,9 @@ class RecordDeathFlow(BaseFlow):
                 {"id": f"{_DATE_PREFIX}today", "title": "Today"},
                 {"id": f"{_DATE_PREFIX}yesterday", "title": "Yesterday"},
             ]
-            response = send_reply_buttons(phone=phone, body="When did this happen?", buttons=buttons)
+            response = send_reply_buttons(
+                phone=phone, body="When did this happen?", buttons=buttons
+            )
             return response.status_code == 200
 
         response = send_flow_message(
@@ -165,9 +204,13 @@ class RecordDeathFlow(BaseFlow):
         else:
             return None
 
-        return self._finalize_death(death_date=death_date, state=state, user=user, session=session)
+        return self._finalize_death(
+            death_date=death_date, state=state, user=user, session=session
+        )
 
-    def _handle_date_flow_submission(self, *, data: dict, user: WhatsAppUser, session: Session) -> str:
+    def _handle_date_flow_submission(
+        self, *, data: dict, user: WhatsAppUser, session: Session
+    ) -> str:
         state = self._state_waiting_for_date(session=session, user=user)
         if state is None:
             return "Sorry, something went wrong. Please send 'menu' and try again."
@@ -182,17 +225,30 @@ class RecordDeathFlow(BaseFlow):
         if death_date > today:
             return "That date is in the future — please send 'menu' and try again with today or an earlier date."
 
-        return self._finalize_death(death_date=death_date, state=state, user=user, session=session)
+        return self._finalize_death(
+            death_date=death_date, state=state, user=user, session=session
+        )
 
-    def _state_waiting_for_date(self, *, session: Session, user: WhatsAppUser) -> ConversationState | None:
+    def _state_waiting_for_date(
+        self, *, session: Session, user: WhatsAppUser
+    ) -> ConversationState | None:
         """The farmer's death record, if both the animal and the cause are chosen."""
         state = self.active_state(session=session, user=user)
-        if state is None or not state.data.get("animal_id") or not state.data.get("cause"):
+        if (
+            state is None
+            or not state.data.get("animal_id")
+            or not state.data.get("cause")
+        ):
             return None
         return state
 
     def _finalize_death(
-        self, *, death_date: date, state: ConversationState, user: WhatsAppUser, session: Session
+        self,
+        *,
+        death_date: date,
+        state: ConversationState,
+        user: WhatsAppUser,
+        session: Session,
     ) -> str:
         from app.crud import get_livestock_by_id_for_user
 
@@ -206,7 +262,9 @@ class RecordDeathFlow(BaseFlow):
             else None
         )
         if animal is None:
-            self.record_step(session=session, user=user, step=STEP_PICK_DATE, close_as="failed")
+            self.record_step(
+                session=session, user=user, step=STEP_PICK_DATE, close_as="failed"
+            )
             return "Sorry, something went wrong finding that animal. Please send 'menu' and try again."
 
         animal.lifecycle_status = "deceased"

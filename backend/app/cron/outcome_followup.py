@@ -63,7 +63,9 @@ class OutcomeFollowUpJob(CronJob):
         if response.status_code != 200:
             logger.warning(
                 "[OutcomeFollowUpJob] Send failed for %s: %s %s",
-                phone, response.status_code, response.text,
+                phone,
+                response.status_code,
+                response.text,
             )
             return False
         return True

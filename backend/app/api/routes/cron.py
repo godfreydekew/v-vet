@@ -21,7 +21,10 @@ def run_cron_job(
 
     job = CRON_JOB_REGISTRY.get(job_name)
     if job is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Unknown cron job: {job_name}")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Unknown cron job: {job_name}",
+        )
 
     result = job.run(session=session)
     return {"status": "ok", "job": job_name, "result": result}

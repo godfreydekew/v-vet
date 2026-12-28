@@ -5,7 +5,6 @@ from typing import Any
 from sqlmodel import Session, col, func, select
 
 from app.core.security import get_password_hash, verify_password
-from app.models.admin import AdminFarmerRow
 from app.models import (
     Farm,
     FarmBase,
@@ -23,6 +22,7 @@ from app.models import (
     UserRegister,
     UserUpdate,
 )
+from app.models.admin import AdminFarmerRow
 from app.models.whatsapp import (
     WhatsAppMessage,
     WhatsAppMessageCreate,
@@ -40,7 +40,10 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
     session.refresh(db_obj)
     return db_obj
 
-def create_user_for_new_whatsapp(*, session: Session, whatsapp_user: WhatsAppUser) -> User:
+
+def create_user_for_new_whatsapp(
+    *, session: Session, whatsapp_user: WhatsAppUser
+) -> User:
     """Create a web User account for a WhatsApp farmer who completed onboarding."""
     existing = session.exec(
         select(User).where(col(User.phone_number) == whatsapp_user.phone)
@@ -60,7 +63,10 @@ def create_user_for_new_whatsapp(*, session: Session, whatsapp_user: WhatsAppUse
     session.refresh(db_obj)
     return db_obj
 
-def get_web_user_for_whatsapp(*, session: Session, whatsapp_user: WhatsAppUser) -> User | None:
+
+def get_web_user_for_whatsapp(
+    *, session: Session, whatsapp_user: WhatsAppUser
+) -> User | None:
     """Find the web User that belongs to a WhatsApp farmer, if one exists yet."""
     if whatsapp_user.linked_user_id is not None:
         linked_user = session.get(User, whatsapp_user.linked_user_id)
@@ -169,9 +175,7 @@ def update_farm(*, session: Session, db_farm: Farm, farm_in: FarmUpdate) -> Farm
 
 
 def _next_tag_sequence(*, session: Session, user_id: uuid.UUID, year_code: str) -> int:
-    farm_ids = session.exec(
-        select(Farm.id).where(Farm.farmer_id == user_id)
-    ).all()
+    farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return 1
     tags = session.exec(
@@ -213,7 +217,10 @@ def generate_livestock_tag(
         session=session, user_id=user_id, year_code=tag_year_code(year)
     )
     return format_livestock_tag(
-        district_code=district_code, user_id=user_id, year=year, sequence=sequence_number
+        district_code=district_code,
+        user_id=user_id,
+        year=year,
+        sequence=sequence_number,
     )
 
 
@@ -240,13 +247,14 @@ def create_livestock(
     district: str | None = None,
 ) -> Livestock:
     tag = livestock_in.tag_number
-    print(f"Generating tag for {user_id} in {district}")
     if not tag and user_id and district:
-        birth_year = livestock_in.date_of_birth.year if livestock_in.date_of_birth else None
-        tag = generate_livestock_tag(session=session, user_id=user_id, district=district, year=birth_year)
-        print(f"Generated tag: {tag}")
+        birth_year = (
+            livestock_in.date_of_birth.year if livestock_in.date_of_birth else None
+        )
+        tag = generate_livestock_tag(
+            session=session, user_id=user_id, district=district, year=birth_year
+        )
     livestock = Livestock.model_validate(livestock_in, update={"tag_number": tag})
-    print(f"Livestock: {livestock}")
     session.add(livestock)
     session.commit()
     session.refresh(livestock)
@@ -277,11 +285,15 @@ def update_livestock(
 def list_livestock_images(
     *, session: Session, livestock_id: uuid.UUID
 ) -> list[LivestockImage]:
-    return list(session.exec(
-        select(LivestockImage)
-        .where(LivestockImage.livestock_id == livestock_id)
-        .order_by(col(LivestockImage.is_primary).desc(), col(LivestockImage.created_at))
-    ).all())
+    return list(
+        session.exec(
+            select(LivestockImage)
+            .where(LivestockImage.livestock_id == livestock_id)
+            .order_by(
+                col(LivestockImage.is_primary).desc(), col(LivestockImage.created_at)
+            )
+        ).all()
+    )
 
 
 def get_livestock_image_by_url(
@@ -309,7 +321,9 @@ def create_livestock_image(
             img.is_primary = False
             session.add(img)
 
-    image = LivestockImage.model_validate(image_in, update={"livestock_id": livestock_id})
+    image = LivestockImage.model_validate(
+        image_in, update={"livestock_id": livestock_id}
+    )
     session.add(image)
     session.commit()
     session.refresh(image)
@@ -330,6 +344,7 @@ def delete_livestock_image(
     session.delete(image)
     session.commit()
     return True
+
 
 def serialize_livestock(*, session: Session, livestock: Livestock) -> LivestockPublic:
     images = list_livestock_images(session=session, livestock_id=livestock.id)
@@ -357,7 +372,9 @@ def serialize_livestock_list(
         .order_by(col(LivestockImage.is_primary).desc(), col(LivestockImage.created_at))
     ).all()
 
-    by_livestock: dict[uuid.UUID, list[LivestockImage]] = {livestock_id: [] for livestock_id in ids}
+    by_livestock: dict[uuid.UUID, list[LivestockImage]] = {
+        livestock_id: [] for livestock_id in ids
+    }
     for img in images:
         by_livestock.setdefault(img.livestock_id, []).append(img)
 
@@ -402,7 +419,9 @@ def _upsert_primary_livestock_image(
 
     session.add(
         LivestockImage.model_validate(
-            LivestockImageCreate(image_url=image_url, ai_analysis=None, is_primary=True),
+            LivestockImageCreate(
+                image_url=image_url, ai_analysis=None, is_primary=True
+            ),
             update={"livestock_id": livestock_id},
         )
     )
@@ -442,9 +461,7 @@ def get_all_active_users(*, session: Session) -> list[User]:
 
 
 def get_whatsapp_user_by_phone(*, session: Session, phone: str) -> WhatsAppUser | None:
-    return session.exec(
-        select(WhatsAppUser).where(WhatsAppUser.phone == phone)
-    ).first()
+    return session.exec(select(WhatsAppUser).where(WhatsAppUser.phone == phone)).first()
 
 
 def create_whatsapp_user(
@@ -462,6 +479,7 @@ def create_whatsapp_user(
     session.refresh(user)
     return user
 
+
 def complete_onboarding(*, session: Session, user: WhatsAppUser) -> WhatsAppUser:
     """Mark the WhatsApp user as fully onboarded."""
     new_user = create_user_for_new_whatsapp(session=session, whatsapp_user=user)
@@ -477,9 +495,7 @@ def save_whatsapp_message(
     *, session: Session, user: WhatsAppUser, msg_in: WhatsAppMessageCreate
 ) -> WhatsAppMessage:
     """Persist a single inbound or outbound WhatsApp message."""
-    message = WhatsAppMessage.model_validate(
-        msg_in, update={"user_id": user.id}
-    )
+    message = WhatsAppMessage.model_validate(msg_in, update={"user_id": user.id})
     session.add(message)
     session.commit()
     session.refresh(message)
@@ -503,13 +519,15 @@ def get_conversation_history(
 
 
 def get_livestock_for_user(
-    *, session: Session, user_id: uuid.UUID, limit: int | None = 10, gender: str | None = None
+    *,
+    session: Session,
+    user_id: uuid.UUID,
+    limit: int | None = 10,
+    gender: str | None = None,
 ) -> list[Livestock]:
     """Return active livestock across all farms owned by user_id, capped at `limit` (None = no cap).
     gender, if given, restricts to that gender (e.g. record_birth's dam selection: females only)."""
-    farm_ids = session.exec(
-        select(Farm.id).where(Farm.farmer_id == user_id)
-    ).all()
+    farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return []
     query = (
@@ -529,9 +547,7 @@ def get_livestock_by_id_for_user(
     *, session: Session, user_id: uuid.UUID, livestock_id: uuid.UUID
 ) -> Livestock | None:
     """Fetch a single livestock record, scoped to farms owned by user_id."""
-    farm_ids = session.exec(
-        select(Farm.id).where(Farm.farmer_id == user_id)
-    ).all()
+    farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return None
     return session.exec(
@@ -546,11 +562,9 @@ def get_latest_observations_for_user(
 ) -> dict[uuid.UUID, HealthObservation]:
     """
     Most recent HealthObservation per animal, across all farms owned by
-    user_id — 
+    user_id —
     """
-    farm_ids = session.exec(
-        select(Farm.id).where(Farm.farmer_id == user_id)
-    ).all()
+    farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return {}
     livestock_ids = session.exec(
@@ -587,9 +601,7 @@ def get_livestock_by_name_for_user(
     *, session: Session, user_id: uuid.UUID, name: str
 ) -> list[Livestock]:
     """Case-insensitive name search across all farms owned by user_id."""
-    farm_ids = session.exec(
-        select(Farm.id).where(Farm.farmer_id == user_id)
-    ).all()
+    farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return []
     rows = session.exec(
@@ -614,7 +626,9 @@ def create_livestock_from_whatsapp(
     """Get or create the user's default farm, then create the livestock record with an auto-generated tag."""
     farm = get_or_create_default_farm(session=session, user_id=user_id)
     birth_year = date_of_birth.year if date_of_birth else None
-    tag = generate_livestock_tag(session=session, user_id=user_id, district=district, year=birth_year)
+    tag = generate_livestock_tag(
+        session=session, user_id=user_id, district=district, year=birth_year
+    )
     animal = Livestock(
         farm_id=farm.id,
         name=name,
@@ -724,12 +738,16 @@ def get_admin_farmer_rows(*, session: Session) -> list[AdminFarmerRow]:
             AdminFarmerRow(
                 user_id=user.id,
                 whatsapp_user_id=whatsapp_user.id if whatsapp_user else None,
-                full_name=user.full_name or (whatsapp_user.full_name if whatsapp_user else None),
+                full_name=user.full_name
+                or (whatsapp_user.full_name if whatsapp_user else None),
                 phone_number=user.phone_number,
                 email=user.email,
-                district=user.district or (whatsapp_user.district if whatsapp_user else None),
+                district=user.district
+                or (whatsapp_user.district if whatsapp_user else None),
                 address=user.address,
-                preferred_language=whatsapp_user.preferred_language if whatsapp_user else None,
+                preferred_language=whatsapp_user.preferred_language
+                if whatsapp_user
+                else None,
                 status="active",
                 has_web_account=user.email is not None,
                 registered_at=registered_at,

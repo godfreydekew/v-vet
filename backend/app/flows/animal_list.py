@@ -87,7 +87,10 @@ def send_interactive_animal_list(
         return False
 
     animals = get_livestock_for_user(
-        session=session, user_id=user.linked_user_id, limit=MAX_ANIMALS, gender=_GENDER_FILTER[intent]
+        session=session,
+        user_id=user.linked_user_id,
+        limit=MAX_ANIMALS,
+        gender=_GENDER_FILTER[intent],
     )
     if not animals:
         return False

@@ -11,19 +11,25 @@ from app.services.whatsapp.menu import send_main_menu
 
 logger = logging.getLogger(__name__)
 
-FORM_INVALID_MESSAGE = (
-    "Sorry, some details in the form were missing. Please reply *yes* to open the form again."
-)
+FORM_INVALID_MESSAGE = "Sorry, some details in the form were missing. Please reply *yes* to open the form again."
 
 
 class OnboardingFlow(BaseFlow):
     flow_id = "onboarding"
 
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:  # noqa: ARG002
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:  # noqa: ARG002
         from app.core.config import settings
 
         if not settings.FLOW_ID_ONBOARDING:
-            logger.warning("[OnboardingFlow] FLOW_ID_ONBOARDING not configured — sending fallback text.")
+            logger.warning(
+                "[OnboardingFlow] FLOW_ID_ONBOARDING not configured — sending fallback text."
+            )
             response = send_whatsapp_message(
                 phone=phone,
                 text="Registration is being set up, please try again shortly.",
@@ -46,7 +52,9 @@ class OnboardingFlow(BaseFlow):
         try:
             form = OnboardingForm.model_validate(data)
         except ValidationError as error:
-            logger.warning("[OnboardingFlow] Invalid form from %s: %s", user.phone, error)
+            logger.warning(
+                "[OnboardingFlow] Invalid form from %s: %s", user.phone, error
+            )
             return FORM_INVALID_MESSAGE
 
         user.full_name = form.full_name

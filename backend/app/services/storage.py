@@ -13,6 +13,7 @@ secret_key = getattr(settings, "SUPERBASE_S3_SECRET_ACCESS_KEY", None)
 endpoint_url = getattr(settings, "SUPERBASE_S3_BUCKET_ENDPOINT", None)
 region = getattr(settings, "SUPERBASE_S3_REGION", None) or "us-east-1"
 
+
 def get_s3_client() -> Any | None:
     """
     Create and return a boto3 S3 client configured for Supabase S3 Storage.
@@ -20,7 +21,9 @@ def get_s3_client() -> Any | None:
     """
 
     if not access_key or not secret_key or not endpoint_url:
-        logger.warning("[Storage] Supabase S3 credentials or endpoint not fully configured.")
+        logger.warning(
+            "[Storage] Supabase S3 credentials or endpoint not fully configured."
+        )
         return None
 
     try:
@@ -48,7 +51,9 @@ def upload_livestock_image_bytes(
     """
     s3_client = get_s3_client()
     if not s3_client or not endpoint_url:
-        logger.error("[Storage] Cannot upload image: S3 client or endpoint not available.")
+        logger.error(
+            "[Storage] Cannot upload image: S3 client or endpoint not available."
+        )
         return None
 
     bucket = settings.SUPERBASE_S3_BUCKET
@@ -68,14 +73,15 @@ def upload_livestock_image_bytes(
             ContentType=content_type,
         )
 
-        base_url = str(endpoint_url).replace('/storage/v1/s3', '').rstrip('/')
+        base_url = str(endpoint_url).replace("/storage/v1/s3", "").rstrip("/")
         public_url = f"{base_url}/storage/v1/object/public/{bucket}/{key}"
-        logger.info("[Storage] Successfully uploaded image to Supabase S3: %s", public_url)
+        logger.info(
+            "[Storage] Successfully uploaded image to Supabase S3: %s", public_url
+        )
         return public_url
     except Exception as err:
         logger.exception("[Storage] Supabase S3 upload failed for key %s: %s", key, err)
         return None
-
 
 
 def delete_livestock_image_by_url(image_url: str) -> bool:

@@ -1,6 +1,18 @@
 from fastapi import APIRouter
 
-from app.api.routes import admin, careers, cron, farms, livestock, login, private, users, utils, vet_requests, whatsapp
+from app.api.routes import (
+    admin,
+    careers,
+    cron,
+    farms,
+    livestock,
+    login,
+    private,
+    users,
+    utils,
+    vet_requests,
+    whatsapp,
+)
 from app.core.config import settings
 
 api_router = APIRouter()

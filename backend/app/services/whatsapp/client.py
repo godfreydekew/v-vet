@@ -12,7 +12,9 @@ def send_whatsapp_message(phone: str, text: str) -> requests.Response:
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 
-    url = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     payload = {
         "messaging_product": "whatsapp",
         "to": phone,
@@ -26,12 +28,16 @@ def send_whatsapp_message(phone: str, text: str) -> requests.Response:
     return requests.post(url, json=payload, headers=headers, timeout=15)
 
 
-def send_whatsapp_image(phone: str, image_url: str, caption: str | None = None) -> requests.Response:
+def send_whatsapp_image(
+    phone: str, image_url: str, caption: str | None = None
+) -> requests.Response:
     """Send an image via the Meta Cloud API"""
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 
-    url = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     image_payload: dict = {"link": image_url}
     if caption:
         image_payload["caption"] = caption
@@ -52,7 +58,9 @@ def mark_whatsapp_message_as_read(message_id: str) -> requests.Response:
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 
-    url = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     payload = {
         "messaging_product": "whatsapp",
         "status": "read",
@@ -76,7 +84,9 @@ def send_list_message(
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 
-    url = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     payload = {
         "messaging_product": "whatsapp",
         "to": phone,
@@ -109,7 +119,9 @@ def send_reply_buttons(
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 
-    url = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     payload = {
         "messaging_product": "whatsapp",
         "to": phone,
@@ -149,7 +161,9 @@ def send_flow_message(
         raise RuntimeError("WhatsApp configuration is missing in settings.")
     logger.info(f"[send_flow_message] Sending flow message to {body}")
 
-    url_endpoint = f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    url_endpoint = (
+        f"https://graph.facebook.com/v25.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+    )
     payload = {
         "messaging_product": "whatsapp",
         "to": phone,
@@ -177,13 +191,16 @@ def send_flow_message(
     response = requests.post(url_endpoint, json=payload, headers=headers, timeout=15)
     if response.status_code != 200:
         logger.warning(
-            "[WhatsApp] Flow message %s failed %s: %s", flow_id, response.status_code, response.text
+            "[WhatsApp] Flow message %s failed %s: %s",
+            flow_id,
+            response.status_code,
+            response.text,
         )
     return response
 
 
 def set_whatsapp_commands(commands: list[dict]) -> requests.Response:
-    
+
     if not settings.WHATSAPP_PHONE_NUMBER_ID or not settings.WHATSAPP_ACCESS_TOKEN:
         raise RuntimeError("WhatsApp configuration is missing in settings.")
 

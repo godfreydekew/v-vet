@@ -13,7 +13,11 @@ from app.flows.triage_context_questions import (
 )
 from app.models.triage_session import TriageSession
 from app.models.whatsapp import WhatsAppUser
-from app.services.whatsapp.client import send_list_message, send_reply_buttons, send_whatsapp_message
+from app.services.whatsapp.client import (
+    send_list_message,
+    send_reply_buttons,
+    send_whatsapp_message,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +46,9 @@ class TriageContextFlow:
         """
         self._discard_open_sessions(user=user, session=session)
 
-        answers = {"problem_description": problem_description} if problem_description else {}
+        answers = (
+            {"problem_description": problem_description} if problem_description else {}
+        )
         triage_session = TriageSession(
             whatsapp_user_id=user.id,
             livestock_id=livestock_id,
@@ -95,7 +101,9 @@ class TriageContextFlow:
             )
 
         self._record_answer(triage_session, question.id, option_id, session=session)
-        return self._advance(triage_session=triage_session, phone=phone, session=session)
+        return self._advance(
+            triage_session=triage_session, phone=phone, session=session
+        )
 
     # ------------------------------------------------------------------
 
@@ -109,7 +117,9 @@ class TriageContextFlow:
         session: Session,
     ) -> tuple[bool, TriageSession | None]:
         if option_id == _DONE_OPTION_ID:
-            return self._advance(triage_session=triage_session, phone=phone, session=session)
+            return self._advance(
+                triage_session=triage_session, phone=phone, session=session
+            )
 
         selected: list[str] = list(triage_session.answers.get(question.id, []))
         if option_id not in selected:
@@ -117,7 +127,9 @@ class TriageContextFlow:
         self._record_answer(triage_session, question.id, selected, session=session)
 
         remaining = [o for o in question.options if o.id not in selected]
-        sent = self._send_question(phone=phone, question=question, remaining_options=remaining)
+        sent = self._send_question(
+            phone=phone, question=question, remaining_options=remaining
+        )
         return sent, None
 
     def _advance(
@@ -139,7 +151,12 @@ class TriageContextFlow:
         return sent, None
 
     def _record_answer(
-        self, triage_session: TriageSession, question_id: str, value: object, *, session: Session
+        self,
+        triage_session: TriageSession,
+        question_id: str,
+        value: object,
+        *,
+        session: Session,
     ) -> None:
         # Reassign so SQLAlchemy detects the JSON column changed.
         answers = dict(triage_session.answers)
@@ -160,7 +177,9 @@ class TriageContextFlow:
         question: Question,
         remaining_options: list[object] | None = None,
     ) -> bool:
-        options = remaining_options if remaining_options is not None else question.options
+        options = (
+            remaining_options if remaining_options is not None else question.options
+        )
 
         if question.multi_select:
             rows = [
@@ -169,7 +188,10 @@ class TriageContextFlow:
             ]
             rows.insert(
                 0,
-                {"id": f"{_ROW_PREFIX}{question.id}::{_DONE_OPTION_ID}", "title": "Done — that's everything"},
+                {
+                    "id": f"{_ROW_PREFIX}{question.id}::{_DONE_OPTION_ID}",
+                    "title": "Done — that's everything",
+                },
             )
             response = send_list_message(
                 phone=phone,
@@ -196,7 +218,9 @@ class TriageContextFlow:
             {"id": f"{_ROW_PREFIX}{question.id}::{o.id}", "title": o.title[:20]}
             for o in question.options
         ]
-        response = send_reply_buttons(phone=phone, body=question.prompt, buttons=buttons)
+        response = send_reply_buttons(
+            phone=phone, body=question.prompt, buttons=buttons
+        )
         return response.status_code == 200
 
     def complete_and_record(
@@ -233,7 +257,10 @@ class TriageContextFlow:
         then schedules the outcome follow-up.
         """
         from app.crud import get_livestock_by_id_for_user
-        from app.flows.triage_context_questions import ONSET_TO_DURATION_DAYS, PROGRESSION_TO_TREND
+        from app.flows.triage_context_questions import (
+            ONSET_TO_DURATION_DAYS,
+            PROGRESSION_TO_TREND,
+        )
         from app.services.sickness import record_sickness_report
 
         animal = (
@@ -244,7 +271,9 @@ class TriageContextFlow:
             else None
         )
         if animal is None:
-            _SICKNESS_FLOW.record_step(session=session, user=user, step=STEP_QUESTIONS, close_as="failed")
+            _SICKNESS_FLOW.record_step(
+                session=session, user=user, step=STEP_QUESTIONS, close_as="failed"
+            )
             return "Sorry, something went wrong finding that animal. Please send 'menu' and try reporting again."
 
         symptoms = answers.get("problem_description") or "No description given."
@@ -333,7 +362,11 @@ class TriageContextFlow:
     }
 
     def _summarize_answers(self, animal_name: str, answers: dict) -> str:
-        lines = [f"Here's what we've recorded for {animal_name}:", "", f"Problem: {answers.get('problem_description') or 'No description given.'}"]
+        lines = [
+            f"Here's what we've recorded for {animal_name}:",
+            "",
+            f"Problem: {answers.get('problem_description') or 'No description given.'}",
+        ]
 
         for question_id, label in self._SUMMARY_LABELS.items():
             if question_id not in answers:
@@ -343,7 +376,9 @@ class TriageContextFlow:
                 continue
             value = answers[question_id]
             if question.multi_select:
-                titles = [self._option_title(question, v) for v in value] if value else []
+                titles = (
+                    [self._option_title(question, v) for v in value] if value else []
+                )
                 display = ", ".join(titles) if titles else "None reported"
             else:
                 display = self._option_title(question, value)
@@ -360,13 +395,15 @@ class TriageContextFlow:
 
     @staticmethod
     def _parse_row_id(row_id: str) -> tuple[str, str] | None:
-        body = row_id[len(_ROW_PREFIX):]
+        body = row_id[len(_ROW_PREFIX) :]
         if "::" not in body:
             return None
         question_id, option_id = body.split("::", 1)
         return question_id, option_id
 
-    def _get_open_session(self, *, user: WhatsAppUser, session: Session) -> TriageSession | None:
+    def _get_open_session(
+        self, *, user: WhatsAppUser, session: Session
+    ) -> TriageSession | None:
         return session.exec(
             select(TriageSession)
             .where(TriageSession.whatsapp_user_id == user.id)

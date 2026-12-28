@@ -16,7 +16,9 @@ GuestIntent = Literal[
 
 
 class GuestReply(BaseModel):
-    intent: GuestIntent = Field(description="What the farmer's message is mainly about.")
+    intent: GuestIntent = Field(
+        description="What the farmer's message is mainly about."
+    )
     language: str = Field(
         description="The language the farmer wrote in, in lowercase English, e.g. english, shona, ndebele."
     )

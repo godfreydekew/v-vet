@@ -27,7 +27,9 @@ def send_text(*, session: Session, user: WhatsAppUser, text: str) -> None:
     save_message(session=session, user=user, role="assistant", content=text)
     response = send_whatsapp_message(phone=user.phone, text=text)
     if response.status_code != 200:
-        logger.warning("[Messaging] Send failed %s: %s", response.status_code, response.text)
+        logger.warning(
+            "[Messaging] Send failed %s: %s", response.status_code, response.text
+        )
 
 
 def send_buttons(
@@ -50,4 +52,6 @@ def send_buttons(
     )
     fallback = send_whatsapp_message(phone=user.phone, text=body)
     if fallback.status_code != 200:
-        logger.warning("[Messaging] Send failed %s: %s", fallback.status_code, fallback.text)
+        logger.warning(
+            "[Messaging] Send failed %s: %s", fallback.status_code, fallback.text
+        )

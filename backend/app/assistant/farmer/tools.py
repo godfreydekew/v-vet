@@ -11,7 +11,13 @@ from app.services.whatsapp.menu import send_main_menu
 logger = logging.getLogger(__name__)
 
 # Flows the agent may start. Each must be in app.flows.FLOW_REGISTRY.
-STARTABLE_FLOWS = ["register_animal", "my_animals", "record_death", "record_birth", "report_sickness"]
+STARTABLE_FLOWS = [
+    "register_animal",
+    "my_animals",
+    "record_death",
+    "record_birth",
+    "report_sickness",
+]
 
 LANGUAGES = ["english", "shona", "ndebele"]
 
@@ -116,29 +122,49 @@ def run_tool(
     *, session: Session, user: WhatsAppUser, name: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
     if name == "send_menu":
-        return _send_menu(session=session, user=user, message=arguments.get("message", ""))
+        return _send_menu(
+            session=session, user=user, message=arguments.get("message", "")
+        )
     if name == "start_flow":
         return _start_flow(
-            session=session, user=user, flow_name=arguments.get("flow", ""), message=arguments.get("message")
+            session=session,
+            user=user,
+            flow_name=arguments.get("flow", ""),
+            message=arguments.get("message"),
         )
     if name == "set_language":
-        return _set_language(session=session, user=user, language=arguments.get("language", ""))
+        return _set_language(
+            session=session, user=user, language=arguments.get("language", "")
+        )
     if name == "submit_symptoms":
-        return _submit_symptoms(session=session, user=user, symptoms=arguments.get("symptoms", ""))
+        return _submit_symptoms(
+            session=session, user=user, symptoms=arguments.get("symptoms", "")
+        )
     logger.warning("[FarmerTools] Unknown tool %s", name)
     return {"status": "error", "message": f"There is no tool called {name}."}
 
 
 def _send_menu(*, session: Session, user: WhatsAppUser, message: str) -> dict[str, Any]:
     body = message.strip()[:_MESSAGE_BODY_LIMIT]
-    sent = send_main_menu(phone=user.phone, body=body) if body else send_main_menu(phone=user.phone)
+    sent = (
+        send_main_menu(phone=user.phone, body=body)
+        if body
+        else send_main_menu(phone=user.phone)
+    )
     if not sent:
         return {"status": "error", "message": "The menu could not be sent."}
-    save_message(session=session, user=user, role="assistant", content=f"[Menu sent] {body}".strip())
+    save_message(
+        session=session,
+        user=user,
+        role="assistant",
+        content=f"[Menu sent] {body}".strip(),
+    )
     return {"status": "sent"}
 
 
-def _start_flow(*, session: Session, user: WhatsAppUser, flow_name: str, message: str | None) -> dict[str, Any]:
+def _start_flow(
+    *, session: Session, user: WhatsAppUser, flow_name: str, message: str | None
+) -> dict[str, Any]:
     from app.flows import FLOW_REGISTRY
 
     flow = FLOW_REGISTRY.get(flow_name) if flow_name in STARTABLE_FLOWS else None
@@ -149,21 +175,34 @@ def _start_flow(*, session: Session, user: WhatsAppUser, flow_name: str, message
     body = (message or "").strip()[:_MESSAGE_BODY_LIMIT] or None
     if not flow.start(phone=user.phone, user=user, session=session, message=body):
         return {"status": "error", "message": f"{flow_name} could not be started."}
-    save_message(session=session, user=user, role="assistant", content=f"[Flow started: {flow_name}]")
+    save_message(
+        session=session,
+        user=user,
+        role="assistant",
+        content=f"[Flow started: {flow_name}]",
+    )
     return {"status": "started", "flow": flow_name, "ends_turn": True}
 
 
-def _submit_symptoms(*, session: Session, user: WhatsAppUser, symptoms: str) -> dict[str, Any]:
+def _submit_symptoms(
+    *, session: Session, user: WhatsAppUser, symptoms: str
+) -> dict[str, Any]:
     from app.flows.report_sickness import ReportSicknessFlow
 
-    problem = ReportSicknessFlow().submit_symptoms(session=session, user=user, symptoms=symptoms)
+    problem = ReportSicknessFlow().submit_symptoms(
+        session=session, user=user, symptoms=symptoms
+    )
     if problem is not None:
         return {"status": "error", "message": problem}
-    save_message(session=session, user=user, role="assistant", content="[Symptoms submitted]")
+    save_message(
+        session=session, user=user, role="assistant", content="[Symptoms submitted]"
+    )
     return {"status": "submitted", "ends_turn": True}
 
 
-def _set_language(*, session: Session, user: WhatsAppUser, language: str) -> dict[str, Any]:
+def _set_language(
+    *, session: Session, user: WhatsAppUser, language: str
+) -> dict[str, Any]:
     if language not in LANGUAGES:
         return {"status": "error", "message": f"V-Vet doesn't support {language}."}
     user.preferred_language = language

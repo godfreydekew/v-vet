@@ -17,7 +17,6 @@ def _utcnow() -> datetime:
 
 
 class ConversationState(SQLModel, table=True):
-
     __tablename__ = "conversation_state"
     __table_args__ = (
         # A farmer can have only one active flow at a time.
@@ -35,16 +34,22 @@ class ConversationState(SQLModel, table=True):
     )
     flow: str = Field(max_length=50, index=True)
     step: str = Field(max_length=50)
-    data: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    data: dict[str, Any] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )
     status: str = Field(default="active", max_length=20)
     invalid_inputs: int = Field(default=0)
     started_at: datetime = Field(
-        default_factory=_utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+        default_factory=_utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
     updated_at: datetime = Field(
-        default_factory=_utcnow, sa_column=Column(DateTime(timezone=True), nullable=False)
+        default_factory=_utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
-    expires_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
+    expires_at: datetime = Field(
+        sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
     ended_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True))
     )

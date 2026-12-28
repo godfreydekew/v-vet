@@ -18,7 +18,8 @@ def build_farmer_context(*, session: Session, user: WhatsAppUser) -> str:
         f"# Today\n{date.today().isoformat()}",
         "# Farmer\n" + _farmer_details(user),
         "# Herd\n" + _herd(session=session, user=user),
-        "# What the farmer is doing now\n" + _current_activity(session=session, user=user),
+        "# What the farmer is doing now\n"
+        + _current_activity(session=session, user=user),
     ]
     return "\n\n".join(sections)
 
@@ -30,7 +31,9 @@ def _farmer_details(user: WhatsAppUser) -> str:
     if user.main_goal:
         lines.append(f"Main goal: {user.main_goal}")
     if user.animal_count is not None:
-        lines.append(f"Animals they said they have when they joined: {user.animal_count}")
+        lines.append(
+            f"Animals they said they have when they joined: {user.animal_count}"
+        )
     return "\n".join(lines)
 
 
@@ -38,7 +41,9 @@ def _herd(*, session: Session, user: WhatsAppUser) -> str:
     if user.linked_user_id is None:
         return "No animals registered yet."
 
-    animals = get_livestock_for_user(session=session, user_id=user.linked_user_id, limit=None)
+    animals = get_livestock_for_user(
+        session=session, user_id=user.linked_user_id, limit=None
+    )
     if not animals:
         return "No animals registered yet."
 
@@ -53,7 +58,11 @@ def _animal(*, session: Session, animal: Livestock) -> str:
     details = [animal.gender or "sex not given"]
     if animal.breed:
         details.append(animal.breed)
-    details.append(f"born {animal.date_of_birth}" if animal.date_of_birth else "date of birth not given")
+    details.append(
+        f"born {animal.date_of_birth}"
+        if animal.date_of_birth
+        else "date of birth not given"
+    )
     if animal.weight_kg:
         details.append(f"{animal.weight_kg:g} kg")
     details.append(animal.health_status)
@@ -76,7 +85,9 @@ def _animal(*, session: Session, animal: Livestock) -> str:
     ).all()
     for treatment in treatments:
         dose = f", {treatment.dosage}" if treatment.dosage else ""
-        lines.append(f"  Treatment {treatment.date_given}: {treatment.treatment_name}{dose}")
+        lines.append(
+            f"  Treatment {treatment.date_given}: {treatment.treatment_name}{dose}"
+        )
 
     vaccinations = session.exec(
         select(Vaccination)
@@ -85,8 +96,14 @@ def _animal(*, session: Session, animal: Livestock) -> str:
         .limit(_RECORDS_PER_ANIMAL)
     ).all()
     for vaccination in vaccinations:
-        due = f" (next due {vaccination.next_due_date})" if vaccination.next_due_date else ""
-        lines.append(f"  Vaccination {vaccination.date_given}: {vaccination.vaccine_name}{due}")
+        due = (
+            f" (next due {vaccination.next_due_date})"
+            if vaccination.next_due_date
+            else ""
+        )
+        lines.append(
+            f"  Vaccination {vaccination.date_given}: {vaccination.vaccine_name}{due}"
+        )
 
     return "\n".join(lines)
 

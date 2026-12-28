@@ -28,7 +28,13 @@ class BaseFlow(ABC):
     flow_id: str
 
     @abstractmethod
-    def start(self, phone: str, user: WhatsAppUser, session: Session, message: str | None = None) -> bool:
+    def start(
+        self,
+        phone: str,
+        user: WhatsAppUser,
+        session: Session,
+        message: str | None = None,
+    ) -> bool:
         """Send the WhatsApp Flow form (or interactive list) to the farmer.
         message is an opening line written by the farmer agent; without one (e.g. after a
         menu tap) the flow uses its fixed text.
@@ -53,7 +59,9 @@ class BaseFlow(ABC):
         """
         return f"In the {self.flow_id} flow, at step '{state.step}'."
 
-    def active_state(self, *, session: Session, user: WhatsAppUser) -> ConversationState | None:
+    def active_state(
+        self, *, session: Session, user: WhatsAppUser
+    ) -> ConversationState | None:
         """The farmer's active attempt at this flow, or None if they aren't in it."""
         from app.assistant.state import get_active_state
 
@@ -62,7 +70,9 @@ class BaseFlow(ABC):
             return None
         return state
 
-    def start_tracking(self, *, session: Session, user: WhatsAppUser, step: str) -> None:
+    def start_tracking(
+        self, *, session: Session, user: WhatsAppUser, step: str
+    ) -> None:
         """Begin a new attempt at this flow in conversation_state, replacing any active one."""
         from app.assistant.state import start_state
 
@@ -91,8 +101,12 @@ class BaseFlow(ABC):
 
         state = get_active_state(session=session, user=user)
         if state is None or state.flow != self.flow_id:
-            state = start_state(session=session, user=user, flow=self.flow_id, step=step)
+            state = start_state(
+                session=session, user=user, flow=self.flow_id, step=step
+            )
 
-        update_state(session=session, state=state, step=step, data={**state.data, **(data or {})})
+        update_state(
+            session=session, state=state, step=step, data={**state.data, **(data or {})}
+        )
         if close_as is not None:
             close_state(session=session, state=state, status=close_as)

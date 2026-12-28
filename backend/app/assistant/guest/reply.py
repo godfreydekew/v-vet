@@ -8,10 +8,13 @@ from app.assistant.guest.schemas import GuestReply
 _GUEST_DIR = Path(__file__).parent
 _ASSISTANT_DIR = _GUEST_DIR.parent
 
-_FACT_SHEET = (_ASSISTANT_DIR / "knowledge" / "vvet_facts.md").read_text(encoding="utf-8")
+_FACT_SHEET = (_ASSISTANT_DIR / "knowledge" / "vvet_facts.md").read_text(
+    encoding="utf-8"
+)
 _PROMPT_TEMPLATE = (_GUEST_DIR / "prompt.md").read_text(encoding="utf-8")
 
 GUEST_SYSTEM_PROMPT = _PROMPT_TEMPLATE.replace("{fact_sheet}", _FACT_SHEET)
+
 
 def answer_guest(
     *,

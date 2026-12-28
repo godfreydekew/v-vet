@@ -25,7 +25,9 @@ class WhatsAppUserBase(SQLModel):
     preferred_language: str | None = Field(default=None, max_length=100)
     main_goal: str | None = Field(default=None, max_length=500)
     is_fully_onboarded: bool = Field(default=False)
-    linked_user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", ondelete="CASCADE")
+    linked_user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="CASCADE"
+    )
 
 
 class WhatsAppUserCreate(SQLModel):
@@ -89,7 +91,9 @@ class WhatsAppMessage(WhatsAppMessageBase, table=True):
     __tablename__ = "whatsapp_message"
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    user_id: uuid.UUID = Field(foreign_key="whatsapp_user.id", index=True, ondelete="CASCADE")
+    user_id: uuid.UUID = Field(
+        foreign_key="whatsapp_user.id", index=True, ondelete="CASCADE"
+    )
     role: str = Field(max_length=20)  # type: ignore[assignment]
     created_at: datetime = Field(
         default_factory=_utcnow,

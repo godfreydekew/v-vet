@@ -21,5 +21,6 @@ class NewPassword(SQLModel):
 
 class BroadcastEmailRequest(SQLModel):
     """Admin request to send broadcast email to all users."""
+
     subject: str = Field(min_length=1, max_length=255)
     message: str = Field(min_length=1)
