@@ -82,3 +82,44 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
+
+
+# A test that forgets to mock WhatsApp must fail here, not send a real message.
+_WHATSAPP_HOSTS = (
+    "graph.facebook.com",
+    "facebook.com",
+    "fbsbx.com",
+    "whatsapp.net",
+    "whatsapp.com",
+)
+
+
+def _is_whatsapp_url(url: object) -> bool:
+    text = str(url).lower()
+    return any(host in text for host in _WHATSAPP_HOSTS)
+
+
+@pytest.fixture(autouse=True)
+def block_whatsapp_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop every test from calling Meta, even if a mock is missing."""
+    import requests
+
+    real_post = requests.post
+    real_get = requests.get
+
+    def guarded_post(url: object, *args: object, **kwargs: object) -> object:
+        if _is_whatsapp_url(url):
+            raise RuntimeError(
+                "Tests must not call WhatsApp. Mock the send or download function."
+            )
+        return real_post(url, *args, **kwargs)
+
+    def guarded_get(url: object, *args: object, **kwargs: object) -> object:
+        if _is_whatsapp_url(url):
+            raise RuntimeError(
+                "Tests must not call WhatsApp. Mock the send or download function."
+            )
+        return real_get(url, *args, **kwargs)
+
+    monkeypatch.setattr(requests, "post", guarded_post)
+    monkeypatch.setattr(requests, "get", guarded_get)
