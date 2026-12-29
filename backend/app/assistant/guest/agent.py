@@ -32,14 +32,8 @@ _YES_WORDS = {
 _HISTORY_LIMIT = 10
 
 WELCOME_MESSAGE = (
-    "👋 Welcome to V-Vet!\n\n"
-    "I help farmers like you keep animals healthy and productive.\n\n"
-    "💬 You can send me:\n"
-    "- Text, audio, or photos of your animals\n"
-    "- Questions about your livestock\n"
-    "- Reports when animals are born, sick, or treated\n\n"
-    "I'll also help you get connected with a vet when needed.\n\n"
-    "Ready to start? Tap *Get started* below to set up your farm (takes seconds)."
+    "Hi, I'm V-Vet. I help farmers look after their cattle.\n\n"
+    "Tap *Get started* below to set up your farm."
 )
 
 UNSUPPORTED_MESSAGE = (
@@ -101,7 +95,7 @@ def handle_guest_message(
         _start_onboarding(session=session, user=user)
         return
 
-    reply = _choose_reply(guest_reply=guest_reply, is_first_message=is_first_message)
+    reply = _choose_reply(guest_reply=guest_reply)
     _send_with_button(session=session, user=user, text=reply)
 
 
@@ -135,12 +129,9 @@ def _ask_model(
     return guest_reply
 
 
-def _choose_reply(*, guest_reply: GuestReply, is_first_message: bool) -> str:
+def _choose_reply(*, guest_reply: GuestReply) -> str:
     if guest_reply.intent == "urgent" and guest_reply.language in URGENT_MESSAGES:
         return URGENT_MESSAGES[guest_reply.language]
-    # A first "hi" (or anything unclear) gets the full welcome message.
-    if is_first_message and guest_reply.intent in ("greeting", "other"):
-        return WELCOME_MESSAGE
     return guest_reply.reply
 
 
