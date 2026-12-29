@@ -21,6 +21,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         error=None,
         active_state=None,
         menu_sent=True,
+        menu_error=None,
     )
 
     def fake_generate_with_tools(*, system_prompt, messages, tools, run_tool):  # noqa: ARG001
@@ -33,6 +34,8 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 
     def fake_send_main_menu(*, phone, body=None):
         recorded.menus.append((phone, body))
+        if recorded.menu_error is not None:
+            raise recorded.menu_error
         return recorded.menu_sent
 
     history = [
@@ -146,7 +149,28 @@ def test_hello_during_a_task_still_goes_to_the_model(fakes) -> None:
     assert len(fakes.model_calls) == 1
 
 
+def test_failed_menu_send_still_replies(fakes) -> None:
+    fakes.menu_sent = False
+
+    _handle("hi", full_name="Tendai Moyo", preferred_language="english")
+
+    assert fakes.menus == [(PHONE, "Hi Tendai. Tap *View Menu* below.")]
+    assert fakes.sent == ["Hello Tendai!"]
+    assert len(fakes.model_calls) == 1
+
+
+def test_menu_send_exception_still_replies(fakes) -> None:
+    fakes.menu_error = RuntimeError("WhatsApp is down")
+
+    _handle("hi", full_name="Tendai Moyo", preferred_language="english")
+
+    assert fakes.sent == ["Hello Tendai!"]
+    assert len(fakes.model_calls) == 1
+
+
 def test_prompt_contains_the_fact_sheet() -> None:
     assert "{fact_sheet}" not in agent.FARMER_INSTRUCTIONS
     assert "## Cost" in agent.FARMER_INSTRUCTIONS
-    assert "Always include the menu on a greeting." in agent.FARMER_INSTRUCTIONS
+    assert "Include the menu on that greeting." in agent.FARMER_INSTRUCTIONS
+    assert "If a task is in progress and they greet you" in agent.FARMER_INSTRUCTIONS
+    assert "Always include the menu on a greeting." not in agent.FARMER_INSTRUCTIONS

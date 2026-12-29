@@ -128,7 +128,12 @@ def _send_greeting_menu(
         return False
 
     body = _greeting_menu_body(user=user, greeting=greeting)
-    if not send_main_menu(phone=user.phone, body=body):
+    try:
+        menu_sent = send_main_menu(phone=user.phone, body=body)
+    except Exception:
+        logger.exception("[FarmerAgent] Menu send failed for %s", user.phone)
+        menu_sent = False
+    if not menu_sent:
         return False
     save_message(
         session=session,
