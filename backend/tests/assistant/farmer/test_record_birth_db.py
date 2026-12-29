@@ -6,6 +6,7 @@ WhatsApp sends are replaced with fakes.
 
 import uuid
 from collections.abc import Generator
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -109,21 +110,21 @@ def test_each_step_is_tracked_until_the_calf_is_registered(session, farmer, sent
     )
 
     flow.handle(
-        data={"survived": "yes", "colostrum": "yes", "mastitis": "no", "date_of_birth": "2026-10-07"},
+        data={"survived": "yes", "colostrum": "yes", "mastitis": "no"},
         user=farmer,
         session=session,
     )
     [state] = _states(session, farmer)
     assert state.step == "calf_details"
     assert state.data["survived"] is True
-    assert state.data["date_of_birth"] == "2026-10-07"
     assert sent_forms == ["RECORD_BIRTH", "REGISTER_ANIMAL"]
     assert "waiting for the farmer to submit the calf's registration form" in build_farmer_context(
         session=session, user=farmer
     )
 
     reply = flow.handle(
-        data={"name": "Tiny", "breed": "", "gender": "female", "weight_kg": "30"},
+        # The birth date comes from the calf's registration form.
+        data={"name": "Tiny", "breed": "", "gender": "female", "weight_kg": "30", "date_of_birth": "2026-10-07"},
         user=farmer,
         session=session,
     )
@@ -132,6 +133,7 @@ def test_each_step_is_tracked_until_the_calf_is_registered(session, farmer, sent
     assert (state.step, state.status) == ("done", "completed")
     calf = session.get(Livestock, uuid.UUID(state.data["calf_id"]))
     assert calf is not None and calf.name == "Tiny"
+    assert calf.date_of_birth == date(2026, 10, 7)
     link = session.exec(select(LivestockParentage).where(LivestockParentage.child_id == calf.id)).one()
     assert link.mother_id == daisy.id
     assert "Nothing in progress." in build_farmer_context(session=session, user=farmer)

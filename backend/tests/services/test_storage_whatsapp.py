@@ -5,12 +5,16 @@ from app.services.whatsapp_flow_media import download_whatsapp_flow_media
 
 
 def test_upload_livestock_image_bytes_success():
+    # The S3 client is a fake, so nothing is uploaded. storage.py reads the endpoint
+    # into a module variable at import, so that variable is replaced, not the settings.
     mock_s3 = MagicMock()
 
-    with patch("app.services.storage.get_s3_client", return_value=mock_s3), \
-         patch("app.services.storage.settings") as mock_settings:
+    with (
+        patch("app.services.storage.get_s3_client", return_value=mock_s3),
+        patch("app.services.storage.endpoint_url", "https://example.supabase.co/storage/v1/s3"),
+        patch("app.services.storage.settings") as mock_settings,
+    ):
         mock_settings.SUPERBASE_S3_BUCKET = "images"
-        mock_settings.SUPABASE_URL = "https://example.supabase.co"
 
         url = upload_livestock_image_bytes(
             image_bytes=b"fake-image-bytes",
@@ -22,7 +26,6 @@ def test_upload_livestock_image_bytes_success():
         assert url is not None
         assert "https://example.supabase.co/storage/v1/object/public/images/livestock/12345/photo_" in url
         mock_s3.put_object.assert_called_once()
-
 
 
 def test_download_whatsapp_flow_media_direct_url():

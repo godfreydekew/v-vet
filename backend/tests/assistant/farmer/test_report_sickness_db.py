@@ -1,7 +1,10 @@
 """Reporting a sick animal through the farmer agent's tools, against a real database.
 
 Each test runs inside a transaction that is rolled back afterwards, so no rows are left behind.
-WhatsApp sends and the AI danger-sign check are replaced with fakes.
+WhatsApp sends are replaced with fakes.
+
+For now the flow skips the step where the farmer describes the symptoms: choosing the
+animal starts the follow-up questions straight away.
 """
 
 import uuid
@@ -37,14 +40,10 @@ def session() -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def danger_flags(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    flags: list[str] = []
-    monkeypatch.setattr("app.assistant.farmer.danger_flags.detect_danger_flags", lambda symptoms: list(flags))  # noqa: ARG005
+def fake_sends(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(report_sickness, "send_interactive_animal_list", lambda **kwargs: True)
-    monkeypatch.setattr(report_sickness, "send_whatsapp_message", lambda **kwargs: OK_RESPONSE)
     for name in ("send_list_message", "send_reply_buttons", "send_whatsapp_message"):
         monkeypatch.setattr(report_sickness_context, name, lambda **kwargs: OK_RESPONSE)
-    return flags
 
 
 @pytest.fixture
@@ -91,13 +90,7 @@ def _answer_every_question(session: Session, farmer: WhatsAppUser) -> str:
     return triage.complete_and_record(triage_session=completed, user=farmer, session=session)
 
 
-def _pick_and_describe(session: Session, farmer: WhatsAppUser, cow: Livestock, symptoms: str) -> dict:
-    tools.run_tool(session=session, user=farmer, name="start_flow", arguments={"flow": "report_sickness"})
-    FLOW_REGISTRY["report_sickness"].handle_selection(str(cow.id), farmer, session)
-    return tools.run_tool(session=session, user=farmer, name="submit_symptoms", arguments={"symptoms": symptoms})
-
-
-def test_each_step_is_tracked_until_the_report_is_recorded(session, farmer_and_cow, danger_flags) -> None:  # noqa: ARG001
+def test_each_step_is_tracked_until_the_report_is_recorded(session, farmer_and_cow, fake_sends) -> None:  # noqa: ARG001
     farmer, cow = farmer_and_cow
 
     assert tools.run_tool(session=session, user=farmer, name="start_flow", arguments={"flow": "report_sickness"})[
@@ -107,19 +100,12 @@ def test_each_step_is_tracked_until_the_report_is_recorded(session, farmer_and_c
     assert (state.flow, state.step) == ("report_sickness", "pick_animal")
     assert "V-Vet asked the farmer which animal is sick" in build_farmer_context(session=session, user=farmer)
 
-    FLOW_REGISTRY["report_sickness"].handle_selection(str(cow.id), farmer, session)
-    [state] = _states(session, farmer)
-    assert state.step == "describe_symptoms"
-    assert state.data == {"animal_id": str(cow.id), "animal_name": "Bessie"}
-    assert "waiting for their description" in build_farmer_context(session=session, user=farmer)
-
-    result = tools.run_tool(
-        session=session, user=farmer, name="submit_symptoms", arguments={"symptoms": "not eating, weak"}
-    )
-    assert result == {"status": "submitted", "ends_turn": True}
+    # Choosing the animal goes straight to the follow-up questions, which send their own message.
+    reply = FLOW_REGISTRY["report_sickness"].handle_selection(str(cow.id), farmer, session)
+    assert reply == ""
     [state] = _states(session, farmer)
     assert state.step == "questions"
-    assert state.data["problem_description"] == "not eating, weak"
+    assert state.data == {"animal_id": str(cow.id), "animal_name": "Bessie"}
     assert "answering V-Vet's follow-up questions" in build_farmer_context(session=session, user=farmer)
 
     reply = _answer_every_question(session, farmer)
@@ -128,23 +114,11 @@ def test_each_step_is_tracked_until_the_report_is_recorded(session, farmer_and_c
     assert (state.step, state.status) == ("done", "completed")
     assert state.data["urgency_level"]
     observation = session.get(HealthObservation, uuid.UUID(state.data["observation_id"]))
-    assert observation is not None and observation.symptoms == "not eating, weak"
+    assert observation is not None and observation.livestock_id == cow.id
     assert "Nothing in progress." in build_farmer_context(session=session, user=farmer)
 
 
-def test_danger_sign_skips_the_questions(session, farmer_and_cow, danger_flags) -> None:
-    farmer, cow = farmer_and_cow
-    danger_flags.append("cannot_stand")
-
-    result = _pick_and_describe(session, farmer, cow, "she can't stand up")
-
-    assert result["status"] == "submitted"
-    [state] = _states(session, farmer)
-    assert (state.step, state.status) == ("done", "completed")
-    assert state.data["urgency_level"] == "Emergency"
-
-
-def test_symptoms_are_refused_before_an_animal_is_chosen(session, farmer_and_cow, danger_flags) -> None:  # noqa: ARG001
+def test_symptoms_are_refused_before_an_animal_is_chosen(session, farmer_and_cow, fake_sends) -> None:  # noqa: ARG001
     farmer, _ = farmer_and_cow
     tools.run_tool(session=session, user=farmer, name="start_flow", arguments={"flow": "report_sickness"})
 
