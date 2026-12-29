@@ -526,7 +526,12 @@ def get_livestock_for_user(
     gender: str | None = None,
 ) -> list[Livestock]:
     """Return active livestock across all farms owned by user_id, capped at `limit` (None = no cap).
-    gender, if given, restricts to that gender (e.g. record_birth's dam selection: females only)."""
+    gender, if given, restricts to that gender (e.g. record_birth's dam selection: females only).
+
+    The list is always in the same order: oldest first, then by id. WhatsApp animal
+    lists are paged from this result, so an unstable order can skip or repeat an animal
+    when a record is updated between pages.
+    """
     farm_ids = session.exec(select(Farm.id).where(Farm.farmer_id == user_id)).all()
     if not farm_ids:
         return []
@@ -534,6 +539,7 @@ def get_livestock_for_user(
         select(Livestock)
         .where(col(Livestock.farm_id).in_(farm_ids))
         .where(Livestock.lifecycle_status == "active")
+        .order_by(col(Livestock.created_at), col(Livestock.id))
     )
     if gender is not None:
         query = query.where(Livestock.gender == gender)
