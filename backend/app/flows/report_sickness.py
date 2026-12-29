@@ -91,6 +91,10 @@ class ReportSicknessFlow(BaseFlow):
             )
 
         animal_name = animal.name or animal.tag_number
+        # A leftover questionnaire from an earlier report must not stay tappable.
+        from app.flows.report_sickness_context import TriageContextFlow
+
+        TriageContextFlow().discard_open_sessions(user=user, session=session)
         self.record_step(
             session=session,
             user=user,

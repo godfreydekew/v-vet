@@ -16,6 +16,7 @@ from sqlmodel import Session, select
 
 from app.assistant.farmer import tools
 from app.assistant.farmer.context import build_farmer_context
+from app.assistant.state import get_active_state
 from app.core.db import engine
 from app.crud import get_or_create_default_farm
 from app.flows import FLOW_REGISTRY, report_sickness, report_sickness_context
@@ -40,12 +41,25 @@ def session() -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def fake_sends(monkeypatch: pytest.MonkeyPatch) -> None:
+def fake_sends(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    recorded = SimpleNamespace(texts=[], question_send_ok=True)
+
+    def fake_text(*, phone, text):  # noqa: ARG001
+        recorded.texts.append(text)
+        return OK_RESPONSE
+
+    def fake_question(**kwargs):  # noqa: ARG001
+        if not recorded.question_send_ok:
+            return SimpleNamespace(status_code=500, text="failed")
+        return OK_RESPONSE
+
     monkeypatch.setattr(
         report_sickness, "send_interactive_animal_list", lambda **kwargs: True
     )
-    for name in ("send_list_message", "send_reply_buttons", "send_whatsapp_message"):
-        monkeypatch.setattr(report_sickness_context, name, lambda **kwargs: OK_RESPONSE)
+    monkeypatch.setattr(report_sickness_context, "send_whatsapp_message", fake_text)
+    monkeypatch.setattr(report_sickness_context, "send_list_message", fake_question)
+    monkeypatch.setattr(report_sickness_context, "send_reply_buttons", fake_question)
+    return recorded
 
 
 @pytest.fixture
@@ -123,7 +137,9 @@ def _answer_every_question(
 
 
 def test_each_step_is_tracked_until_the_report_is_recorded(
-    session, farmer_and_cow, fake_sends  # noqa: ARG001
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
 ) -> None:
     farmer, cow = farmer_and_cow
 
@@ -181,7 +197,9 @@ def test_each_step_is_tracked_until_the_report_is_recorded(
 
 
 def test_symptoms_are_refused_before_an_animal_is_chosen(
-    session, farmer_and_cow, fake_sends  # noqa: ARG001
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
 ) -> None:
     farmer, _ = farmer_and_cow
     tools.run_tool(
@@ -204,7 +222,9 @@ def test_symptoms_are_refused_before_an_animal_is_chosen(
 
 
 def test_danger_description_stays_emergency_after_mild_answers(
-    session, farmer_and_cow, fake_sends  # noqa: ARG001
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
 ) -> None:
     farmer, cow = farmer_and_cow
     _choose_animal(session, farmer, cow)
@@ -216,21 +236,22 @@ def test_danger_description_stays_emergency_after_mild_answers(
         arguments={"symptoms": "cannot stand and struggling to breathe"},
     )
     assert submitted["status"] == "submitted"
-
-    reply = _answer_every_question(session, farmer, progression="better")
     [state] = _states(session, farmer)
     observation = session.get(
         HealthObservation, uuid.UUID(state.data["observation_id"])
     )
 
+    assert (state.step, state.status) == ("done", "completed")
     assert state.data["urgency_level"] == "Emergency"
     assert observation is not None
     assert observation.symptoms == "cannot stand and struggling to breathe"
-    assert "CRITICAL ALERT" in reply
+    assert any("CRITICAL ALERT" in text for text in fake_sends.texts)
 
 
 def test_getting_worse_and_not_eating_is_not_saved_as_routine(
-    session, farmer_and_cow, fake_sends  # noqa: ARG001
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
 ) -> None:
     farmer, cow = farmer_and_cow
     _choose_animal(session, farmer, cow)
@@ -245,3 +266,121 @@ def test_getting_worse_and_not_eating_is_not_saved_as_routine(
     [state] = _states(session, farmer)
 
     assert state.data["urgency_level"] == "Urgent"
+
+
+def test_choosing_an_animal_discards_an_open_questionnaire(
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
+) -> None:
+    farmer, cow = farmer_and_cow
+    _choose_animal(session, farmer, cow)
+    tools.run_tool(
+        session=session,
+        user=farmer,
+        name="submit_symptoms",
+        arguments={"symptoms": "coughing"},
+    )
+    [state] = _states(session, farmer)
+    assert state.step == "questions"
+
+    tools.run_tool(
+        session=session,
+        user=farmer,
+        name="start_flow",
+        arguments={"flow": "report_sickness"},
+    )
+    FLOW_REGISTRY["report_sickness"].handle_selection(str(cow.id), farmer, session)
+
+    sent, completed = TriageContextFlow().handle_answer(
+        row_id="ctx_onset_time::today",
+        phone=farmer.phone,
+        user=farmer,
+        session=session,
+    )
+    state = get_active_state(session=session, user=farmer)
+    assert sent is False
+    assert completed is None
+    assert state is not None
+    assert state.step == "describe_symptoms"
+
+
+def test_failed_first_question_keeps_waiting_for_the_description(
+    session, farmer_and_cow, fake_sends
+) -> None:
+    farmer, cow = farmer_and_cow
+    _choose_animal(session, farmer, cow)
+    fake_sends.question_send_ok = False
+
+    submitted = tools.run_tool(
+        session=session,
+        user=farmer,
+        name="submit_symptoms",
+        arguments={"symptoms": "coughing"},
+    )
+
+    assert submitted["status"] == "error"
+    [state] = _states(session, farmer)
+    assert state.step == "describe_symptoms"
+
+
+def test_typed_danger_during_questions_records_the_emergency(
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
+) -> None:
+    farmer, cow = farmer_and_cow
+    _choose_animal(session, farmer, cow)
+    tools.run_tool(
+        session=session,
+        user=farmer,
+        name="submit_symptoms",
+        arguments={"symptoms": "coughing"},
+    )
+
+    reply = TriageContextFlow().note_follow_up_text(
+        user=farmer,
+        session=session,
+        text="cannot stand and struggling to breathe",
+    )
+    [state] = _states(session, farmer)
+    observation = session.get(
+        HealthObservation, uuid.UUID(state.data["observation_id"])
+    )
+
+    assert reply is not None and "CRITICAL ALERT" in reply
+    assert (state.step, state.status) == ("done", "completed")
+    assert state.data["urgency_level"] == "Emergency"
+    assert observation is not None
+    assert "cannot stand and struggling to breathe" in observation.symptoms
+
+
+def test_typed_urgent_warning_during_questions_is_kept(
+    session,
+    farmer_and_cow,
+    fake_sends,  # noqa: ARG001
+) -> None:
+    farmer, cow = farmer_and_cow
+    _choose_animal(session, farmer, cow)
+    tools.run_tool(
+        session=session,
+        user=farmer,
+        name="submit_symptoms",
+        arguments={"symptoms": "coughing"},
+    )
+
+    reply = TriageContextFlow().note_follow_up_text(
+        user=farmer,
+        session=session,
+        text="fever",
+    )
+    _answer_every_question(session, farmer, progression="better")
+    [state] = _states(session, farmer)
+    observation = session.get(
+        HealthObservation, uuid.UUID(state.data["observation_id"])
+    )
+
+    assert reply is None
+    assert state.data["urgency_level"] == "Urgent"
+    assert observation is not None
+    assert "fever" in observation.symptoms

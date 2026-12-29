@@ -46,17 +46,28 @@ class TriageContextFlow:
         """
         from app.services.triage import evaluate_triage
 
-        self._discard_open_sessions(user=user, session=session)
+        self.discard_open_sessions(user=user, session=session)
 
         answers: dict = {}
+        earlier = None
         if problem_description:
             answers["problem_description"] = problem_description
             earlier = evaluate_triage(symptoms=problem_description)
-            answers["earlier_urgency"] = earlier.urgency_level
-            answers["earlier_danger_flags"] = earlier.danger_flags
-            answers["earlier_summary"] = earlier.summary_text
-            answers["earlier_recommendation"] = earlier.recommendation_text
-            answers["earlier_requires_vet"] = earlier.requires_vet
+            answers.update(self._earlier_warning_fields(earlier))
+
+        # A danger description is recorded straight away. Waiting for the tap
+        # questions would hide the urgent advice and could lose the report.
+        if earlier is not None and earlier.urgency_level == "Emergency":
+            reply = self._finalize(
+                user=user,
+                session=session,
+                livestock_id=livestock_id,
+                answers=answers,
+                danger_flags=list(earlier.danger_flags),
+                is_emergency_exit=True,
+            )
+            return self._send_text(phone=phone, text=reply)
+
         triage_session = TriageSession(
             whatsapp_user_id=user.id,
             livestock_id=livestock_id,
@@ -66,14 +77,19 @@ class TriageContextFlow:
         session.add(triage_session)
         session.commit()
 
+        sent = self._send_question(phone=phone, question=BASIC_CONTEXT_QUESTIONS[0])
+        if not sent:
+            session.delete(triage_session)
+            session.commit()
+            return False
+
         _SICKNESS_FLOW.record_step(
             session=session,
             user=user,
             step=STEP_QUESTIONS,
             data=dict(answers),
         )
-
-        return self._send_question(phone=phone, question=BASIC_CONTEXT_QUESTIONS[0])
+        return True
 
     def handle_answer(
         self, *, row_id: str, phone: str, user: WhatsAppUser, session: Session
@@ -83,6 +99,16 @@ class TriageContextFlow:
         completed_session is only set on the turn the questionnaire finishes,
         so the caller knows when to hand off to final triage recording.
         """
+        from app.assistant.state import get_active_state
+
+        state = get_active_state(session=session, user=user)
+        if (
+            state is None
+            or state.flow != _SICKNESS_FLOW.flow_id
+            or state.step != STEP_QUESTIONS
+        ):
+            return False, None
+
         triage_session = self._get_open_session(user=user, session=session)
         if triage_session is None or not row_id.startswith(_ROW_PREFIX):
             return False, None
@@ -431,6 +457,106 @@ class TriageContextFlow:
             .where(col(TriageSession.is_completed).is_(False))
             .order_by(col(TriageSession.created_at).desc())
         ).first()
+
+    def note_follow_up_text(
+        self, *, user: WhatsAppUser, session: Session, text: str
+    ) -> str | None:
+        """Keep a later typed warning from being lost while the tap questions are open.
+
+        If the new text is an emergency, the report is recorded straight away and
+        the urgent reply is returned so the farmer is not left answering questions.
+        """
+        from app.assistant.state import get_active_state
+        from app.services.triage import evaluate_triage, keep_higher_urgency
+
+        cleaned = text.strip()
+        if not cleaned:
+            return None
+        state = get_active_state(session=session, user=user)
+        if (
+            state is None
+            or state.flow != _SICKNESS_FLOW.flow_id
+            or state.step != STEP_QUESTIONS
+        ):
+            return None
+        triage_session = self._get_open_session(user=user, session=session)
+        if triage_session is None:
+            return None
+
+        incoming = evaluate_triage(symptoms=cleaned)
+        answers = dict(triage_session.answers)
+        earlier = self._earlier_triage_from_answers(answers)
+        kept = keep_higher_urgency(incoming, earlier)
+        if earlier is not None and not self._is_higher_urgency(kept, earlier):
+            return None
+
+        answers.update(self._earlier_warning_fields(kept))
+        extra = answers.get("problem_description") or ""
+        if cleaned not in extra:
+            answers["problem_description"] = (
+                f"{extra} {cleaned}".strip() if extra else cleaned
+            )
+
+        if kept.urgency_level == "Emergency":
+            reply = self._finalize(
+                user=user,
+                session=session,
+                livestock_id=triage_session.livestock_id,
+                answers=answers,
+                danger_flags=list(kept.danger_flags),
+                is_emergency_exit=True,
+            )
+            self._discard_open_sessions(user=user, session=session)
+            return reply
+
+        triage_session.answers = answers
+        session.add(triage_session)
+        session.commit()
+        return None
+
+    def discard_open_sessions(self, *, user: WhatsAppUser, session: Session) -> None:
+        self._discard_open_sessions(user=user, session=session)
+
+    @staticmethod
+    def _earlier_warning_fields(result: object) -> dict:
+        from app.services.triage import TriageResult
+
+        if not isinstance(result, TriageResult):
+            return {}
+        return {
+            "earlier_urgency": result.urgency_level,
+            "earlier_danger_flags": list(result.danger_flags),
+            "earlier_summary": result.summary_text,
+            "earlier_recommendation": result.recommendation_text,
+            "earlier_requires_vet": result.requires_vet,
+        }
+
+    @staticmethod
+    def _is_higher_urgency(candidate: object, baseline: object) -> bool:
+        from app.services.triage import TriageResult
+
+        if not isinstance(candidate, TriageResult) or not isinstance(
+            baseline, TriageResult
+        ):
+            return False
+        order = ("Routine", "Prompt Review", "Urgent", "Emergency")
+        return order.index(candidate.urgency_level) > order.index(
+            baseline.urgency_level
+        )
+
+    @staticmethod
+    def _earlier_triage_from_answers(answers: dict) -> object:
+        from app.services.triage import TriageResult
+
+        if not answers.get("earlier_urgency"):
+            return None
+        return TriageResult(
+            urgency_level=answers["earlier_urgency"],
+            requires_vet=bool(answers.get("earlier_requires_vet")),
+            danger_flags=list(answers.get("earlier_danger_flags") or []),
+            summary_text=answers.get("earlier_summary") or "",
+            recommendation_text=answers.get("earlier_recommendation") or "",
+        )
 
     def _discard_open_sessions(self, *, user: WhatsAppUser, session: Session) -> None:
         """Delete any incomplete session before starting a new one — an

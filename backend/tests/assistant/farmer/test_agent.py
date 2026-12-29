@@ -168,9 +168,34 @@ def test_menu_send_exception_still_replies(fakes) -> None:
     assert len(fakes.model_calls) == 1
 
 
+def test_emergency_follow_up_skips_the_model(
+    fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class FakeFlow:
+        def note_follow_up_text(self, **kwargs):  # noqa: ARG002
+            return "🚨 CRITICAL ALERT: contact a vet now."
+
+    monkeypatch.setattr("app.flows.report_sickness_context.TriageContextFlow", FakeFlow)
+    user = WhatsAppUser(phone=PHONE, hashed_password="x", is_fully_onboarded=True)
+    message = IncomingMessage(
+        message_id="wamid.1",
+        phone=PHONE,
+        message_type="text",
+        text="cannot stand",
+        button_id=None,
+    )
+
+    agent.handle_farmer_message(session=object(), user=user, message=message)
+
+    assert fakes.sent == ["🚨 CRITICAL ALERT: contact a vet now."]
+    assert fakes.model_calls == []
+
+
 def test_prompt_contains_the_fact_sheet() -> None:
     assert "{fact_sheet}" not in agent.FARMER_INSTRUCTIONS
     assert "## Cost" in agent.FARMER_INSTRUCTIONS
     assert "Include the menu on that greeting." in agent.FARMER_INSTRUCTIONS
     assert "If a task is in progress and they greet you" in agent.FARMER_INSTRUCTIONS
     assert "Always include the menu on a greeting." not in agent.FARMER_INSTRUCTIONS
+    assert "Do this even if the description sounds urgent." in agent.FARMER_INSTRUCTIONS
+    assert "Do not only warn them in chat." in agent.FARMER_INSTRUCTIONS
