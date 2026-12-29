@@ -10,6 +10,7 @@ app.egg-info/
 # Virtual environments
 .venv/
 venv/
+.venv-ci/
 
 # Type checker / test / lint caches
 .mypy_cache/
