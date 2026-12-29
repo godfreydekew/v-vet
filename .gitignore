@@ -19,6 +19,21 @@ dist/
 build/
 coverage/
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+backend/.venv-ci/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
 # Test and report outputs
 /test-results/
 /playwright-report/
