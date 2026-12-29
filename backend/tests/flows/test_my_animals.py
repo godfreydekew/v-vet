@@ -20,7 +20,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         recorded.menus.append((phone, body))
         return True
 
-    def fake_send_list(*, phone, user, session, intent):  # noqa: ARG001
+    def fake_send_list(*, phone, user, session, intent, message=None):  # noqa: ARG001
         recorded.lists.append((phone, intent))
         return True
 
