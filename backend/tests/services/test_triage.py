@@ -1,5 +1,5 @@
-import pytest
-from app.services.triage import evaluate_triage
+from app.services.triage import evaluate_triage, keep_higher_urgency
+
 
 def test_triage_emergency_cannot_stand():
     result = evaluate_triage(
@@ -32,3 +32,15 @@ def test_triage_routine():
     assert result.urgency_level == "Routine"
     assert result.requires_vet is False
     assert "ROUTINE CARE" in result.recommendation_text
+
+
+def test_later_result_cannot_drop_below_an_earlier_emergency() -> None:
+    earlier = evaluate_triage(symptoms="cannot stand and struggling to breathe")
+    later = evaluate_triage(symptoms="Looks normal, just checking up", trend="stable")
+
+    kept = keep_higher_urgency(later, earlier)
+
+    assert earlier.urgency_level == "Emergency"
+    assert later.urgency_level == "Routine"
+    assert kept.urgency_level == "Emergency"
+    assert "CRITICAL ALERT" in kept.recommendation_text

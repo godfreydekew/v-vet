@@ -41,14 +41,22 @@ class TriageContextFlow:
     ) -> bool:
         """Start the follow-up questions for the sick animal.
 
-        problem_description is optional: for now the flow goes straight from choosing
-        the animal to these questions, without asking the farmer to describe symptoms.
+        The farmer's description is saved first and checked straight away, so an
+        earlier warning cannot be lowered by the later tap answers.
         """
+        from app.services.triage import evaluate_triage
+
         self._discard_open_sessions(user=user, session=session)
 
-        answers = (
-            {"problem_description": problem_description} if problem_description else {}
-        )
+        answers: dict = {}
+        if problem_description:
+            answers["problem_description"] = problem_description
+            earlier = evaluate_triage(symptoms=problem_description)
+            answers["earlier_urgency"] = earlier.urgency_level
+            answers["earlier_danger_flags"] = earlier.danger_flags
+            answers["earlier_summary"] = earlier.summary_text
+            answers["earlier_recommendation"] = earlier.recommendation_text
+            answers["earlier_requires_vet"] = earlier.requires_vet
         triage_session = TriageSession(
             whatsapp_user_id=user.id,
             livestock_id=livestock_id,
@@ -262,6 +270,7 @@ class TriageContextFlow:
             PROGRESSION_TO_TREND,
         )
         from app.services.sickness import record_sickness_report
+        from app.services.triage import TriageResult
 
         animal = (
             get_livestock_by_id_for_user(
@@ -279,15 +288,27 @@ class TriageContextFlow:
         symptoms = answers.get("problem_description") or "No description given."
         onset = answers.get("onset_time")
         progression = answers.get("progression")
+        earlier_flags = list(answers.get("earlier_danger_flags") or [])
+        combined_flags = list(dict.fromkeys([*danger_flags, *earlier_flags]))
+        earlier_triage = None
+        if answers.get("earlier_urgency"):
+            earlier_triage = TriageResult(
+                urgency_level=answers["earlier_urgency"],
+                requires_vet=bool(answers.get("earlier_requires_vet")),
+                danger_flags=earlier_flags,
+                summary_text=answers.get("earlier_summary") or "",
+                recommendation_text=answers.get("earlier_recommendation") or "",
+            )
 
         result = record_sickness_report(
             session=session,
             user=user,
             animal=animal,
             symptoms=symptoms,
-            danger_flags=danger_flags,
+            danger_flags=combined_flags,
             symptom_duration_days=ONSET_TO_DURATION_DAYS.get(onset) if onset else None,
             trend=PROGRESSION_TO_TREND.get(progression) if progression else None,
+            earlier_triage=earlier_triage,
         )
         animal_name = result.animal_name or "your animal"
 

@@ -6,7 +6,7 @@ from app.models.health_observation import HealthObservation
 from app.models.livestock import Livestock
 from app.models.vet_request import VetRequest
 from app.models.whatsapp import WhatsAppUser
-from app.services.triage import TriageResult, evaluate_triage
+from app.services.triage import TriageResult, evaluate_triage, keep_higher_urgency
 
 
 @dataclass
@@ -31,6 +31,7 @@ def record_sickness_report(
     danger_flags: list[str] | None = None,
     symptom_duration_days: int | None = None,
     trend: str | None = None,
+    earlier_triage: TriageResult | None = None,
 ) -> SicknessReportResult:
     """
     Runs triage on the reported symptoms and persists the health observation
@@ -44,11 +45,14 @@ def record_sickness_report(
     responsibility, since how "which animal" is determined differs by entry
     point (free text vs a WhatsApp list selection).
     """
-    triage_res = evaluate_triage(
-        symptoms=symptoms,
-        danger_flags=danger_flags,
-        symptom_duration_days=symptom_duration_days,
-        trend=trend,
+    triage_res = keep_higher_urgency(
+        evaluate_triage(
+            symptoms=symptoms,
+            danger_flags=danger_flags,
+            symptom_duration_days=symptom_duration_days,
+            trend=trend,
+        ),
+        earlier_triage,
     )
 
     if triage_res.urgency_level in ("Emergency", "Urgent"):

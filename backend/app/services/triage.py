@@ -3,6 +3,13 @@ from typing import Literal
 
 UrgencyLevel = Literal["Emergency", "Urgent", "Prompt Review", "Routine"]
 
+_URGENCY_RANK: dict[UrgencyLevel, int] = {
+    "Routine": 0,
+    "Prompt Review": 1,
+    "Urgent": 2,
+    "Emergency": 3,
+}
+
 DANGER_FLAG_LABELS = {
     "cannot_stand": "Cannot stand or get up",
     "breathing_difficulty": "Breathing very fast or struggling to breathe",
@@ -148,3 +155,14 @@ def evaluate_triage(
         summary_text="Routine: Normal / low risk observation.",
         recommendation_text=rec,
     )
+
+
+def keep_higher_urgency(
+    current: TriageResult, earlier: TriageResult | None
+) -> TriageResult:
+    """Never let a later result be less urgent than an earlier warning."""
+    if earlier is None:
+        return current
+    if _URGENCY_RANK[earlier.urgency_level] > _URGENCY_RANK[current.urgency_level]:
+        return earlier
+    return current
