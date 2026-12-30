@@ -137,10 +137,17 @@ def test_shona_hello_uses_the_farmers_language(fakes) -> None:
     assert fakes.model_calls == []
 
 
-def test_hello_during_a_task_still_goes_to_the_model(fakes) -> None:
+def test_hello_during_a_task_still_goes_to_the_model(
+    fakes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class FakeFlow:
+        def note_follow_up_text(self, **kwargs):  # noqa: ARG002
+            return None
+
     fakes.active_state = SimpleNamespace(
         flow="report_sickness", step="describe_symptoms"
     )
+    monkeypatch.setattr("app.flows.report_sickness_context.TriageContextFlow", FakeFlow)
 
     _handle("hi", session=object())
 
