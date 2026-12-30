@@ -30,7 +30,8 @@ TOOLS: list[FunctionToolParam] = [
         "name": "send_menu",
         "description": (
             "Send the farmer V-Vet's main menu: a tappable list of everything V-Vet can do "
-            "(register an animal, record a birth or death, report a sick animal, see their animals)."
+            "(register an animal, record a birth or death, report a sick animal, see their animals, "
+            "or ask to delete their data)."
         ),
         "parameters": {
             "type": "object",

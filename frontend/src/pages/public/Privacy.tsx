@@ -2,7 +2,7 @@ import { PARTNER_EMAIL, PageHero, PublicPage } from "@/components/landing/Site";
 
 // Keep this page in step with what the product actually collects and which services it uses.
 // It should be reviewed by someone who knows Zimbabwe's Cyber and Data Protection Act before launch.
-const LAST_UPDATED = "2 November 2026";
+const LAST_UPDATED = "30 December 2026";
 
 type Section = {
   title: string;
@@ -66,14 +66,14 @@ const SECTIONS: Section[] = [
   {
     title: "How long we keep it",
     items: [
-      "Farmer and animal records: for as long as you use V-Vet. If you ask us to delete your account, we delete your information, apart from anything the law requires us to keep.",
+      "Farmer and animal records: for as long as you use V-Vet. If you ask us to delete your account, we delete your information, apart from anything the law requires us to keep. Asking on WhatsApp or by email only records the request. Your records stay until that request is finished.",
       "Job applications: for up to 6 months after we make a decision on the role, then we delete them. If you'd like us to keep your application for future roles, tell us.",
     ],
   },
   {
     title: "Your rights",
     paragraphs: [
-      `Under Zimbabwe's Cyber and Data Protection Act, you can ask to see the information we hold about you, ask us to correct it, or ask us to delete it. You can also object to how we use it. Email ${PARTNER_EMAIL} and we'll reply within 30 days. If you're not happy with our answer, you can complain to the Postal and Telecommunications Regulatory Authority of Zimbabwe (POTRAZ), which oversees data protection.`,
+      `Under Zimbabwe's Cyber and Data Protection Act, you can ask to see the information we hold about you, ask us to correct it, or ask us to delete it. You can also object to how we use it. Ask on WhatsApp, or email ${PARTNER_EMAIL}, and we'll reply within 30 days. If you're not happy with our answer, you can complain to the Postal and Telecommunications Regulatory Authority of Zimbabwe (POTRAZ), which oversees data protection.`,
     ],
   },
   {

@@ -58,6 +58,11 @@ MAIN_MENU_SECTIONS: list[dict] = [
                 "title": "My Animals",
                 "description": "View your herd",
             },
+            {
+                "id": "delete_request",
+                "title": "Delete My Data",
+                "description": "Ask us to delete your records",
+            },
             # {
             #     "id": "weekly_summary",
             #     "title": "Weekly Summary",

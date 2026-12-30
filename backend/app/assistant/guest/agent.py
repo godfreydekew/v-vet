@@ -76,6 +76,13 @@ def handle_guest_message(
         _start_onboarding(session=session, user=user)
         return
 
+    from app.services.deletion_requests import handle_deletion_tap, handle_deletion_text
+
+    if handle_deletion_tap(session=session, user=user, button_id=message.button_id):
+        return
+    if handle_deletion_text(session=session, user=user, text=message.text):
+        return
+
     if message.text is None:
         reply = WELCOME_MESSAGE if is_first_message else UNSUPPORTED_MESSAGE
         _send_with_button(session=session, user=user, text=reply)
