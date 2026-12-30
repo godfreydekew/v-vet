@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock
 
+from app.services.terms import CURRENT_TERMS_VERSION
 from app.services.whatsapp.pipeline import WhatsAppConversationService
 
 
@@ -8,6 +9,8 @@ def test_flow_submission_uses_nested_form_data(monkeypatch) -> None:
 
     user = MagicMock()
     user.phone = "447477837773"
+    user.is_fully_onboarded = True
+    user.consent_version = CURRENT_TERMS_VERSION
 
     flow = MagicMock()
     flow.handle.return_value = "Animal saved"

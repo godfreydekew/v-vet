@@ -417,6 +417,7 @@ function SiteFooter() {
               <Link to="/journey" className="hover:text-landing-ink">Journey</Link>
               {IS_HIRING && <Link to="/careers" className="hover:text-landing-ink">Careers</Link>}
               <Link to="/privacy" className="hover:text-landing-ink">Privacy</Link>
+              <Link to="/terms" className="hover:text-landing-ink">Terms</Link>
             </nav>
           </div>
           <ul className="flex flex-wrap gap-2.5">

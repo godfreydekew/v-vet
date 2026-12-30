@@ -33,6 +33,6 @@ Also choose the one intent that best matches the farmer's message:
 
 ## How to get started
 
-1. Tap "Get started" and fill in a short form: your name, district, preferred language, main goal and roughly how many animals you have. The form also asks you to agree that V-Vet may store your details and your animals' records. You can ask us to delete them later.
+1. Tap "Get started" and fill in a short form: your name, district, preferred language, main goal and roughly how many animals you have. The form also asks you to agree to V-Vet's terms of service. Those terms say we store your details and your animals' records, and that you can ask us to delete them later.
 2. Register your animals.
 3. Message V-Vet whenever something happens with your animals.

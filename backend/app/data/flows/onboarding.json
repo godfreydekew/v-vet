@@ -12,7 +12,7 @@
         "children": [
           {
             "type": "TextBody",
-            "text": "V-Vet will store your name, district and your animals' records so we can help with animal health. You can ask us to delete this information at any time by emailing info@vvet.org. Tap Read more to see the privacy notice."
+            "text": "By joining V-Vet you agree to our terms of service. We store your name, district and your animals' records so we can help with animal health. You can ask us to delete this information at any time by emailing info@vvet.org. Tap Read more to see the terms."
           },
           {
             "type": "Form",
@@ -166,11 +166,11 @@
               {
                 "type": "OptIn",
                 "name": "consent",
-                "label": "I agree that V-Vet may store my details and my animals' records. I can ask V-Vet to delete them at any time.",
+                "label": "I agree to V-Vet's terms of service. I can ask V-Vet to delete my data at any time.",
                 "required": true,
                 "on-click-action": {
                   "name": "open_url",
-                  "url": "https://vvet.org/privacy"
+                  "url": "https://vvet.org/terms"
                 }
               },
               {

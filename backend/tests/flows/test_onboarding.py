@@ -143,10 +143,10 @@ def test_start_explains_what_will_be_stored(monkeypatch: pytest.MonkeyPatch) -> 
     assert started is True
     assert sent["body"] == START_BODY
     assert "delete this information at any time" in sent["body"]
-    assert "agree before we save anything" in sent["body"]
+    assert "agree to the terms of service before we save anything" in sent["body"]
 
 
-def test_onboarding_form_requires_consent_and_links_the_privacy_notice() -> None:
+def test_onboarding_form_requires_consent_and_links_the_terms() -> None:
     form = json.loads(ONBOARDING_FORM.read_text(encoding="utf-8"))
     children = form["screens"][0]["layout"]["children"]
     notice = children[0]
@@ -161,7 +161,7 @@ def test_onboarding_form_requires_consent_and_links_the_privacy_notice() -> None
     assert len(consent["label"]) <= 120
     assert consent["on-click-action"] == {
         "name": "open_url",
-        "url": "https://vvet.org/privacy",
+        "url": "https://vvet.org/terms",
     }
     assert footer["on-click-action"]["payload"]["consent"] == "${form.consent}"
 
@@ -169,5 +169,5 @@ def test_onboarding_form_requires_consent_and_links_the_privacy_notice() -> None
 def test_guest_prompt_says_the_form_asks_for_agreement() -> None:
     prompt = GUEST_PROMPT.read_text(encoding="utf-8")
 
-    assert "agree that V-Vet may store your details and your animals' records" in prompt
-    assert "You can ask us to delete them later." in prompt
+    assert "agree to V-Vet's terms of service" in prompt
+    assert "you can ask us to delete them later." in prompt

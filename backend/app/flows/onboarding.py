@@ -7,24 +7,25 @@ from sqlmodel import Session
 from app.flows.base import BaseFlow
 from app.models.flows import OnboardingForm
 from app.models.whatsapp import WhatsAppUser
+from app.services.terms import CURRENT_TERMS_VERSION
 from app.services.whatsapp.client import send_flow_message, send_whatsapp_message
 from app.services.whatsapp.menu import send_main_menu
 
 logger = logging.getLogger(__name__)
 
-# Keep this in step with the privacy notice date shown to farmers.
-CONSENT_VERSION = "2026-12-30"
+# Kept so existing tests and saved records still talk about the accepted version.
+CONSENT_VERSION = CURRENT_TERMS_VERSION
 
 FORM_INVALID_MESSAGE = "Sorry, some details in the form were missing. Please reply *yes* to open the form again."
 CONSENT_REQUIRED_MESSAGE = (
-    "Please open the form again and tick the box to agree that V-Vet may store "
-    "your details and your animals' records. Reply *yes* to open the form."
+    "Please open the form again and tick the box to agree to V-Vet's terms of service. "
+    "Reply *yes* to open the form."
 )
 START_BODY = (
     "Let's get your farm set up.\n\n"
     "We will save your details and your animals' records so V-Vet can help you. "
     "You can ask us to delete this information at any time. "
-    "The form asks you to agree before we save anything."
+    "The form asks you to agree to the terms of service before we save anything."
 )
 
 

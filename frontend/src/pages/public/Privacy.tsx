@@ -20,7 +20,7 @@ const SECTIONS: Section[] = [
   {
     title: "If you use V-Vet as a farmer",
     paragraphs: [
-      "When you join V-Vet on WhatsApp, we ask you to agree that we may store your details and your animals' records so we can provide the service. You can ask us to delete this information at any time.",
+      "When you join V-Vet on WhatsApp, we ask you to agree to the terms of service at vvet.org/terms. Those terms say we may store your details and your animals' records so we can provide the service. You can ask us to delete this information at any time.",
       "When you chat with V-Vet on WhatsApp or use the web app, we collect:",
     ],
     items: [
