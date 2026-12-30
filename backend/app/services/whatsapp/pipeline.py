@@ -315,6 +315,11 @@ class WhatsAppConversationService:
                 self._send_and_persist(
                     session=session, user=user, phone=phone, reply=reply
                 )
+                from app.services.terms import (
+                    prompt_for_terms_if_sickness_is_not_active,
+                )
+
+                prompt_for_terms_if_sickness_is_not_active(session=session, user=user)
             elif sent:
                 self._persist_assistant(
                     session=session,

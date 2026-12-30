@@ -42,6 +42,17 @@ def test_farmer_without_the_current_version_needs_to_agree() -> None:
     )
 
 
+def test_sickness_messages_can_continue_before_terms_are_accepted() -> None:
+    farmer = _farmer(consent_version=None)
+
+    assert terms.message_looks_like_sickness("My cow cannot stand")
+    assert terms.message_looks_like_sickness("She is not eating")
+    assert not terms.message_looks_like_sickness("How do I register an animal?")
+    assert terms.chat_can_continue_before_terms(
+        session=None, user=farmer, text="My cow cannot stand"
+    )
+
+
 def test_sickness_taps_can_continue_before_terms_are_accepted() -> None:
     assert terms.sickness_tap_can_continue("report_sickness")
     assert terms.sickness_tap_can_continue("select_animal_1")

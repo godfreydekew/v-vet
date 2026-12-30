@@ -78,12 +78,74 @@ def farmer_greeted(text: str | None) -> bool:
     return _normalised_text(text) in _GREETINGS
 
 
+_SICKNESS_WORDS = (
+    "sick",
+    "unwell",
+    "dying",
+    "died",
+    "injured",
+    "bleeding",
+    "cannot stand",
+    "can't stand",
+    "cant stand",
+    "breathe",
+    "breathing",
+    "calving",
+    "giving birth",
+    "not eating",
+    "weak",
+    "fever",
+    "swollen",
+    "swelling",
+    "lame",
+    "limping",
+    "diarrhea",
+    "diarrhoea",
+    "seizure",
+    "unconscious",
+    "emergency",
+)
+
+
 def sickness_tap_can_continue(button_id: str | None) -> bool:
     if button_id is None:
         return False
     if button_id == "report_sickness":
         return True
     return button_id.startswith(_SICKNESS_TAP_PREFIXES)
+
+
+def message_looks_like_sickness(text: str | None) -> bool:
+    if text is None:
+        return False
+    lowered = text.lower()
+    return any(word in lowered for word in _SICKNESS_WORDS)
+
+
+def sickness_flow_is_active(*, session: Session | None, user: WhatsAppUser) -> bool:
+    if session is None:
+        return False
+    from app.assistant.state import get_active_state
+
+    state = get_active_state(session=session, user=user)
+    return state is not None and state.flow == "report_sickness"
+
+
+def chat_can_continue_before_terms(
+    *, session: Session | None, user: WhatsAppUser, text: str | None
+) -> bool:
+    return sickness_flow_is_active(
+        session=session, user=user
+    ) or message_looks_like_sickness(text)
+
+
+def prompt_for_terms_if_sickness_is_not_active(
+    *, session: Session, user: WhatsAppUser
+) -> None:
+    if farmer_needs_current_terms(user) and not sickness_flow_is_active(
+        session=session, user=user
+    ):
+        send_terms_prompt(session=session, user=user)
 
 
 def record_terms_acceptance(*, session: Session, user: WhatsAppUser) -> None:

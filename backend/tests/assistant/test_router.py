@@ -20,6 +20,11 @@ def handled(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(router, "mark_whatsapp_message_as_read", lambda message_id: OK_RESPONSE)
     monkeypatch.setattr(router, "save_message", lambda **kwargs: None)
     monkeypatch.setattr(router, "send_terms_prompt", lambda **kwargs: calls.append("terms"))
+    monkeypatch.setattr(
+        router,
+        "prompt_for_terms_if_sickness_is_not_active",
+        lambda **kwargs: calls.append("terms-after-sickness"),
+    )
     monkeypatch.setattr(router, "accept_terms_and_confirm", lambda **kwargs: calls.append("accepted"))
     return calls
 
@@ -74,7 +79,16 @@ def test_outdated_terms_block_typed_chat_until_the_farmer_agrees(handled) -> Non
     assert router.route_message(
         session=None,
         user=_farmer(consent_version=None),
-        message=_text("My cow cannot stand"),
+        message=_text("How do I register an animal?"),
     )
     assert handled == ["terms"]
+
+
+def test_outdated_terms_let_an_emergency_sickness_message_through(handled) -> None:
+    assert router.route_message(
+        session=None,
+        user=_farmer(consent_version=None),
+        message=_text("My cow cannot stand"),
+    )
+    assert handled == ["farmer", "terms-after-sickness"]
 
