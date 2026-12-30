@@ -1,3 +1,4 @@
+import string
 from datetime import datetime, timezone
 
 from sqlmodel import Session
@@ -20,6 +21,10 @@ TERMS_PROMPT = (
 )
 TERMS_ACCEPTED_MESSAGE = (
     "Thank you. You can keep using V-Vet. Tap *View Menu* if you need it."
+)
+FORM_NOT_SAVED_PROMPT = (
+    "That form was not saved. Please agree to the terms of service first, "
+    "then send the form again.\n\n" + TERMS_PROMPT
 )
 
 _AGREE_WORDS = {"i agree", "agree", "i accept", "accept"}
@@ -59,16 +64,18 @@ def farmer_needs_current_terms(user: WhatsAppUser | None) -> bool:
     )
 
 
-def farmer_agreed_in_text(text: str | None) -> bool:
+def _normalised_text(text: str | None) -> str:
     if text is None:
-        return False
-    return text.strip().lower().strip("!.") in _AGREE_WORDS
+        return ""
+    return text.lower().strip(string.punctuation + string.whitespace)
+
+
+def farmer_agreed_in_text(text: str | None) -> bool:
+    return _normalised_text(text) in _AGREE_WORDS
 
 
 def farmer_greeted(text: str | None) -> bool:
-    if text is None:
-        return False
-    return text.strip().lower().strip("!.") in _GREETINGS
+    return _normalised_text(text) in _GREETINGS
 
 
 def sickness_tap_can_continue(button_id: str | None) -> bool:
@@ -87,11 +94,13 @@ def record_terms_acceptance(*, session: Session, user: WhatsAppUser) -> None:
     session.refresh(user)
 
 
-def send_terms_prompt(*, session: Session, user: WhatsAppUser) -> None:
+def send_terms_prompt(
+    *, session: Session, user: WhatsAppUser, form_not_saved: bool = False
+) -> None:
     send_buttons(
         session=session,
         user=user,
-        text=TERMS_PROMPT,
+        text=FORM_NOT_SAVED_PROMPT if form_not_saved else TERMS_PROMPT,
         buttons=[TERMS_AGREE_BUTTON],
     )
 

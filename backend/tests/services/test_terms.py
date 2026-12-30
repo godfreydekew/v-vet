@@ -69,6 +69,31 @@ def test_accepting_terms_saves_the_current_version(
     session.commit.assert_called()
 
 
+def test_greeting_with_extra_punctuation_is_still_a_greeting() -> None:
+    assert terms.farmer_greeted("Hi?")
+    assert terms.farmer_agreed_in_text("I agree!")
+
+
+def test_form_not_saved_prompt_says_the_form_was_not_saved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent: dict = {}
+
+    def fake_send_buttons(*, session, user, text, buttons):  # noqa: ARG001
+        sent["text"] = text
+        sent["buttons"] = buttons
+
+    monkeypatch.setattr(terms, "send_buttons", fake_send_buttons)
+    terms.send_terms_prompt(
+        session=MagicMock(),
+        user=_farmer(consent_version=None),
+        form_not_saved=True,
+    )
+
+    assert "That form was not saved." in sent["text"]
+    assert sent["buttons"] == [terms.TERMS_AGREE_BUTTON]
+
+
 def test_terms_prompt_links_the_current_terms(monkeypatch: pytest.MonkeyPatch) -> None:
     sent: dict = {}
 

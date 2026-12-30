@@ -500,7 +500,7 @@ class WhatsAppConversationService:
         from app.services.terms import farmer_needs_current_terms, send_terms_prompt
 
         if flow_token != "onboarding" and farmer_needs_current_terms(user):
-            send_terms_prompt(session=session, user=user)
+            send_terms_prompt(session=session, user=user, form_not_saved=True)
             return
 
         save_whatsapp_message(

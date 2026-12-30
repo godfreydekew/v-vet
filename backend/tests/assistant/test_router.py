@@ -58,7 +58,7 @@ def test_farmer_taps_stay_in_the_pipeline(handled) -> None:
 
 def test_outdated_terms_greeting_asks_the_farmer_to_agree(handled) -> None:
     assert router.route_message(
-        session=None, user=_farmer(consent_version=None), message=_text("hi")
+        session=None, user=_farmer(consent_version=None), message=_text("Hi?")
     )
     assert handled == ["terms"]
 
@@ -70,11 +70,11 @@ def test_outdated_terms_agree_text_records_acceptance(handled) -> None:
     assert handled == ["accepted"]
 
 
-def test_outdated_terms_still_lets_a_sickness_message_through(handled) -> None:
+def test_outdated_terms_block_typed_chat_until_the_farmer_agrees(handled) -> None:
     assert router.route_message(
         session=None,
         user=_farmer(consent_version=None),
         message=_text("My cow cannot stand"),
     )
-    assert handled == ["farmer"]
+    assert handled == ["terms"]
 

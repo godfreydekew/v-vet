@@ -9,7 +9,6 @@ from app.models.whatsapp import IncomingMessage, WhatsAppUser
 from app.services.terms import (
     accept_terms_and_confirm,
     farmer_agreed_in_text,
-    farmer_greeted,
     farmer_needs_current_terms,
     send_terms_prompt,
 )
@@ -34,17 +33,14 @@ def route_message(
     is_typed_or_spoken = message.text is not None and message.button_id is None
     if is_typed_or_spoken:
         _mark_read(message.message_id)
-        if farmer_needs_current_terms(user) and farmer_agreed_in_text(message.text):
+        if farmer_needs_current_terms(user):
             save_message(
                 session=session, user=user, role="farmer", content=message.text or ""
             )
-            accept_terms_and_confirm(session=session, user=user)
-            return True
-        if farmer_needs_current_terms(user) and farmer_greeted(message.text):
-            save_message(
-                session=session, user=user, role="farmer", content=message.text or ""
-            )
-            send_terms_prompt(session=session, user=user)
+            if farmer_agreed_in_text(message.text):
+                accept_terms_and_confirm(session=session, user=user)
+            else:
+                send_terms_prompt(session=session, user=user)
             return True
         handle_farmer_message(session=session, user=user, message=message)
         return True
