@@ -60,6 +60,11 @@ class WhatsAppUser(WhatsAppUserBase, table=True):
         default_factory=_utcnow,
         sa_column=Column(DateTime(timezone=True)),
     )
+    consented_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    consent_version: str | None = Field(default=None, max_length=32)
 
 
 class WhatsAppUserPublic(WhatsAppUserBase):

@@ -11,6 +11,10 @@
         "type": "SingleColumnLayout",
         "children": [
           {
+            "type": "TextBody",
+            "text": "V-Vet will store your name, district and your animals' records so we can help with animal health. You can ask us to delete this information at any time by emailing info@vvet.org. Tap Read more to see the privacy notice."
+          },
+          {
             "type": "Form",
             "name": "onboarding_form",
             "children": [
@@ -160,6 +164,16 @@
                 "helper-text": "Optional — a rough number is fine"
               },
               {
+                "type": "OptIn",
+                "name": "consent",
+                "label": "I agree that V-Vet may store my details and my animals' records. I can ask V-Vet to delete them at any time.",
+                "required": true,
+                "on-click-action": {
+                  "name": "open_url",
+                  "url": "https://vvet.org/privacy"
+                }
+              },
+              {
                 "type": "Footer",
                 "label": "Join V-Vet",
                 "on-click-action": {
@@ -169,7 +183,8 @@
                     "district": "${form.district}",
                     "preferred_language": "${form.preferred_language}",
                     "main_goal": "${form.main_goal}",
-                    "animal_count": "${form.animal_count}"
+                    "animal_count": "${form.animal_count}",
+                    "consent": "${form.consent}"
                   }
                 }
               }

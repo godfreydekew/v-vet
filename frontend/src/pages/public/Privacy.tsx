@@ -2,7 +2,7 @@ import { PARTNER_EMAIL, PageHero, PublicPage } from "@/components/landing/Site";
 
 // Keep this page in step with what the product actually collects and which services it uses.
 // It should be reviewed by someone who knows Zimbabwe's Cyber and Data Protection Act before launch.
-const LAST_UPDATED = "2 November 2026";
+const LAST_UPDATED = "30 December 2026";
 
 type Section = {
   title: string;
@@ -19,7 +19,10 @@ const SECTIONS: Section[] = [
   },
   {
     title: "If you use V-Vet as a farmer",
-    paragraphs: ["When you chat with V-Vet on WhatsApp or use the web app, we collect:"],
+    paragraphs: [
+      "When you join V-Vet on WhatsApp, we ask you to agree that we may store your details and your animals' records so we can provide the service. You can ask us to delete this information at any time.",
+      "When you chat with V-Vet on WhatsApp or use the web app, we collect:",
+    ],
     items: [
       "Your name, phone number, district and farm details.",
       "The messages, voice notes and photos you send us.",
