@@ -70,6 +70,16 @@ def handle_farmer_message(
     if _send_greeting_menu(session=session, user=user, text=message.text):
         return
 
+    if message.text and session is not None:
+        from app.flows.report_sickness_context import TriageContextFlow
+
+        emergency_reply = TriageContextFlow().note_follow_up_text(
+            user=user, session=session, text=message.text
+        )
+        if emergency_reply:
+            send_text(session=session, user=user, text=emergency_reply)
+            return
+
     system_prompt = (
         FARMER_INSTRUCTIONS + "\n\n" + build_farmer_context(session=session, user=user)
     )

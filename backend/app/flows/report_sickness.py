@@ -66,12 +66,10 @@ class ReportSicknessFlow(BaseFlow):
     ) -> str:
         """Process the farmer tapping an animal in the list sent by start() / show_more().
 
-        For now this goes straight to the follow-up questions, skipping the step where the
-        farmer describes the symptoms. The questions send their own message, so an empty
-        string is returned when they started.
+        The farmer is then asked to describe what is wrong. The follow-up questions
+        start only after that description is submitted.
         """
         from app.crud import get_livestock_by_id_for_user
-        from app.flows.report_sickness_context import TriageContextFlow
 
         try:
             parsed_id = uuid.UUID(animal_id)
@@ -93,21 +91,20 @@ class ReportSicknessFlow(BaseFlow):
             )
 
         animal_name = animal.name or animal.tag_number
+        # A leftover questionnaire from an earlier report must not stay tappable.
+        from app.flows.report_sickness_context import TriageContextFlow
+
+        TriageContextFlow().discard_open_sessions(user=user, session=session)
         self.record_step(
             session=session,
             user=user,
-            step=STEP_QUESTIONS,
+            step=STEP_DESCRIBE_SYMPTOMS,
             data={"animal_id": str(animal.id), "animal_name": animal_name},
         )
-        sent = TriageContextFlow().start(
-            phone=user.phone,
-            user=user,
-            session=session,
-            livestock_id=animal.id,
+        return (
+            f"Please tell me what is wrong with {animal_name}. "
+            "You can type it or send a voice note."
         )
-        if not sent:
-            return "Sorry, I couldn't start the questions about this animal. Please send 'menu' and try again."
-        return ""
 
     def submit_symptoms(
         self, *, session: Session, user: WhatsAppUser, symptoms: str
