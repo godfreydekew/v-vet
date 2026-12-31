@@ -60,24 +60,58 @@ def test_sickness_taps_can_continue_before_terms_are_accepted() -> None:
     assert not terms.sickness_tap_can_continue("register_animal")
 
 
-def test_accepting_terms_saves_the_current_version(
+def test_accepting_terms_saves_the_current_version_and_sends_the_menu(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     user = _farmer(consent_version=None)
     session = MagicMock()
-    sent: list[str] = []
+    menus: list[tuple[str, str]] = []
+    texts: list[str] = []
+    saved: list[str] = []
+
+    def fake_send_main_menu(*, phone: str, body: str) -> bool:
+        menus.append((phone, body))
+        return True
+
+    monkeypatch.setattr(terms, "send_main_menu", fake_send_main_menu)
     monkeypatch.setattr(
         terms,
         "send_text",
-        lambda *, session, user, text: sent.append(text),  # noqa: ARG005
+        lambda *, session, user, text: texts.append(text),  # noqa: ARG005
+    )
+    monkeypatch.setattr(
+        terms,
+        "save_message",
+        lambda *, session, user, role, content: saved.append(content),  # noqa: ARG005
     )
 
     terms.accept_terms_and_confirm(session=session, user=user)
 
     assert user.consent_version == terms.CURRENT_TERMS_VERSION
     assert user.consented_at is not None
-    assert sent == [terms.TERMS_ACCEPTED_MESSAGE]
+    assert menus == [(PHONE, terms.TERMS_ACCEPTED_MESSAGE)]
+    assert "View Menu" in terms.TERMS_ACCEPTED_MESSAGE
+    assert texts == []
+    assert saved == [f"[Menu sent] {terms.TERMS_ACCEPTED_MESSAGE}"]
     session.commit.assert_called()
+
+
+def test_accepting_terms_falls_back_to_text_if_the_menu_cannot_be_sent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = _farmer(consent_version=None)
+    session = MagicMock()
+    texts: list[str] = []
+    monkeypatch.setattr(terms, "send_main_menu", lambda **kwargs: False)
+    monkeypatch.setattr(
+        terms,
+        "send_text",
+        lambda *, session, user, text: texts.append(text),  # noqa: ARG005
+    )
+
+    terms.accept_terms_and_confirm(session=session, user=user)
+
+    assert texts == [terms.TERMS_ACCEPTED_MESSAGE]
 
 
 def test_greeting_with_extra_punctuation_is_still_a_greeting() -> None:

@@ -1,10 +1,14 @@
+import logging
 import string
 from datetime import datetime, timezone
 
 from sqlmodel import Session
 
-from app.assistant.messaging import send_buttons, send_text
+from app.assistant.messaging import save_message, send_buttons, send_text
 from app.models.whatsapp import WhatsAppUser
+from app.services.whatsapp.menu import send_main_menu
+
+logger = logging.getLogger(__name__)
 
 # Bump this when the terms of service change. Farmers who accepted an older
 # version are asked to agree again.
@@ -19,9 +23,7 @@ TERMS_PROMPT = (
     "and that you can ask us to delete this information at any time. "
     "Tap *I agree* to keep using V-Vet."
 )
-TERMS_ACCEPTED_MESSAGE = (
-    "Thank you. You can keep using V-Vet. Tap *View Menu* if you need it."
-)
+TERMS_ACCEPTED_MESSAGE = "Thank you. You can keep using V-Vet. Tap *View Menu* below."
 FORM_NOT_SAVED_PROMPT = (
     "That form was not saved. Please agree to the terms of service first, "
     "then send the form again.\n\n" + TERMS_PROMPT
@@ -169,4 +171,18 @@ def send_terms_prompt(
 
 def accept_terms_and_confirm(*, session: Session, user: WhatsAppUser) -> None:
     record_terms_acceptance(session=session, user=user)
+    menu_sent = False
+    try:
+        menu_sent = send_main_menu(phone=user.phone, body=TERMS_ACCEPTED_MESSAGE)
+    except Exception:
+        logger.exception("[Terms] Menu send failed after the farmer agreed.")
+        menu_sent = False
+    if menu_sent:
+        save_message(
+            session=session,
+            user=user,
+            role="assistant",
+            content=f"[Menu sent] {TERMS_ACCEPTED_MESSAGE}",
+        )
+        return
     send_text(session=session, user=user, text=TERMS_ACCEPTED_MESSAGE)
