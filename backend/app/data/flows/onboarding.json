@@ -157,7 +157,7 @@
                 "name": "animal_count",
                 "input-type": "number",
                 "required": false,
-                "helper-text": "Optional — a rough number is fine"
+                "helper-text": "Optional"
               },
               {
                 "type": "Footer",
