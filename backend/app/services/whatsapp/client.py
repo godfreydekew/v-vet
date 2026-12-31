@@ -175,6 +175,7 @@ def send_flow_message(
                 "name": "flow",
                 "parameters": {
                     "flow_message_version": "3",
+                    "mode": settings.WHATSAPP_FLOW_MODE,
                     "flow_token": flow_token,
                     "flow_id": flow_id,
                     "flow_cta": cta,

@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     FLOW_ID_PICK_DATE: str | None = None
     FLOW_ID_RECORD_BIRTH: str | None = None
     FLOW_ID_ONBOARDING: str | None = None
+    WHATSAPP_FLOW_MODE: Literal["draft", "published"] = "published"
 
     ELEVENLABS_API_KEY: str | None = None
 
