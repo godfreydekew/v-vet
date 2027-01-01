@@ -67,6 +67,11 @@ def handle_farmer_message(
     """Reply to a text (or transcribed voice) message from an onboarded farmer."""
     save_message(session=session, user=user, role="farmer", content=message.text or "")
 
+    from app.services.deletion_requests import handle_deletion_text
+
+    if handle_deletion_text(session=session, user=user, text=message.text):
+        return
+
     if _send_greeting_menu(session=session, user=user, text=message.text):
         return
 

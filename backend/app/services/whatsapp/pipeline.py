@@ -329,6 +329,11 @@ class WhatsAppConversationService:
                 )
             return
 
+        from app.services.deletion_requests import handle_deletion_tap
+
+        if handle_deletion_tap(session=session, user=user, button_id=message_body):
+            return
+
         # Known intent from a menu tap — route to the right handler.
         if message_body in INTENT_IDS:
             reply = self._handle_intent(

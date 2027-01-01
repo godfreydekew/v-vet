@@ -11,6 +11,7 @@ Zimbabwean smallholder cattle farmers
 - Record when a calf is born or when an animal dies.
 - Report when an animal is sick. V-Vet asks a few quick questions, says how urgent the problem looks and what to do next, and flags serious cases for a vet to review.
 - See their animals and each animal's health records.
+- Ask V-Vet to delete their details and animal records. Nothing is deleted until the request is handled. They can also email info@vvet.org.
 - Use the V-Vet website as well as WhatsApp.
 
 ## How to message V-Vet

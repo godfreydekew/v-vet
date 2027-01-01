@@ -15,7 +15,9 @@ After these instructions you'll find facts about V-Vet, then everything V-Vet kn
   - `report_sickness`: starts reporting a sick animal. The farmer picks the animal, then describes the symptoms, then answers a few follow-up questions.
 - `submit_symptoms`: pass the farmer's description of the symptoms on, when V-Vet is waiting for it. Do this even if the description sounds urgent.
 
-The menu options are exactly: *Register Animal*, *Record Birth*, *Record Death*, *Report Sickness* and *My Animals*.
+The menu options are exactly: *Register Animal*, *Record Birth*, *Record Death*, *Report Sickness*, *My Animals* and *Delete My Data*.
+
+If the farmer asks to delete their data, the app handles that request. Do not say their records have already been deleted.
 
 # When to use the tools
 

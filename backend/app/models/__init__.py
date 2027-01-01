@@ -7,6 +7,11 @@
 from sqlmodel import SQLModel
 
 from app.models.conversation_state import ConversationState
+from app.models.data_deletion_request import (
+    DataDeletionRequest,
+    DataDeletionRequestPublic,
+    DataDeletionRequestsPublic,
+)
 from app.models.farm import (
     Farm,
     FarmBase,
@@ -165,6 +170,10 @@ __all__ = [
     "TriageSession",
     # ConversationState
     "ConversationState",
+    # DataDeletionRequest
+    "DataDeletionRequest",
+    "DataDeletionRequestPublic",
+    "DataDeletionRequestsPublic",
     # Vaccination
     "Vaccination",
     "VaccinationBase",
