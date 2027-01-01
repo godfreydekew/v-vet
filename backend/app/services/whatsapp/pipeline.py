@@ -78,6 +78,23 @@ class WhatsAppConversationService:
             ),
         )
 
+        from app.services.terms import (
+            TERMS_AGREE_BUTTON_ID,
+            accept_terms_and_confirm,
+            farmer_needs_current_terms,
+            send_terms_prompt,
+            sickness_tap_can_continue,
+        )
+
+        if message_body == TERMS_AGREE_BUTTON_ID:
+            accept_terms_and_confirm(session=session, user=user)
+            return
+        if farmer_needs_current_terms(user) and not sickness_tap_can_continue(
+            message_body
+        ):
+            send_terms_prompt(session=session, user=user)
+            return
+
         # Farmer tapped an animal in the report_sickness interactive list.
         if message_body.startswith("select_animal_"):
             from app.flows import FLOW_REGISTRY
@@ -298,6 +315,11 @@ class WhatsAppConversationService:
                 self._send_and_persist(
                     session=session, user=user, phone=phone, reply=reply
                 )
+                from app.services.terms import (
+                    prompt_for_terms_if_sickness_is_not_active,
+                )
+
+                prompt_for_terms_if_sickness_is_not_active(session=session, user=user)
             elif sent:
                 self._persist_assistant(
                     session=session,
@@ -478,6 +500,12 @@ class WhatsAppConversationService:
         user = get_whatsapp_user_by_phone(session=session, phone=phone)
         if user is None:
             logger.warning("[WhatsApp] nfm_reply from unknown phone %s", phone)
+            return
+
+        from app.services.terms import farmer_needs_current_terms, send_terms_prompt
+
+        if flow_token != "onboarding" and farmer_needs_current_terms(user):
+            send_terms_prompt(session=session, user=user, form_not_saved=True)
             return
 
         save_whatsapp_message(

@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 
 from pydantic import ValidationError
 from sqlmodel import Session
@@ -6,12 +7,34 @@ from sqlmodel import Session
 from app.flows.base import BaseFlow
 from app.models.flows import OnboardingForm
 from app.models.whatsapp import WhatsAppUser
+from app.services.terms import CURRENT_TERMS_VERSION
 from app.services.whatsapp.client import send_flow_message, send_whatsapp_message
 from app.services.whatsapp.menu import send_main_menu
 
 logger = logging.getLogger(__name__)
 
+# Kept so existing tests and saved records still talk about the accepted version.
+CONSENT_VERSION = CURRENT_TERMS_VERSION
+
 FORM_INVALID_MESSAGE = "Sorry, some details in the form were missing. Please reply *yes* to open the form again."
+CONSENT_REQUIRED_MESSAGE = (
+    "Please open the form again and tick the box to agree to V-Vet's terms of service. "
+    "Reply *yes* to open the form."
+)
+START_BODY = (
+    "Let's get your farm set up.\n\n"
+    "We will save your details and your animals' records so V-Vet can help you. "
+    "You can ask us to delete this information at any time. "
+    "The form asks you to agree to the terms of service before we save anything."
+)
+
+
+def farmer_agreed_to_store_data(value: object) -> bool:
+    if value is True or value == 1:
+        return True
+    if isinstance(value, str) and value.strip().lower() in {"true", "1", "yes"}:
+        return True
+    return False
 
 
 class OnboardingFlow(BaseFlow):
@@ -40,7 +63,7 @@ class OnboardingFlow(BaseFlow):
             phone=phone,
             flow_id=settings.FLOW_ID_ONBOARDING,
             flow_token=self.flow_id,
-            body="Let's get your farm set up. \n\nWe will collect some basic information about your farm and your animals. This will help us assist you better.",
+            body=START_BODY,
             cta="Join V-Vet",
             screen="ONBOARDING",
         )
@@ -48,6 +71,9 @@ class OnboardingFlow(BaseFlow):
 
     def handle(self, data: dict, user: WhatsAppUser, session: Session) -> str:
         from app.crud import complete_onboarding
+
+        if not farmer_agreed_to_store_data(data.get("consent")):
+            return CONSENT_REQUIRED_MESSAGE
 
         try:
             form = OnboardingForm.model_validate(data)
@@ -63,6 +89,8 @@ class OnboardingFlow(BaseFlow):
         user.main_goal = form.main_goal
         if form.animal_count is not None:
             user.animal_count = form.animal_count
+        user.consented_at = datetime.now(timezone.utc)
+        user.consent_version = CONSENT_VERSION
         session.add(user)
         session.commit()
         session.refresh(user)

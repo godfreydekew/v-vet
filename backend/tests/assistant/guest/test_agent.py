@@ -194,7 +194,12 @@ def test_router_sends_onboarded_farmers_to_the_farmer_agent(fakes, monkeypatch) 
         "handle_farmer_message",
         lambda *, session, user, message: farmer_messages.append(message.text),  # noqa: ARG005
     )
-    onboarded = WhatsAppUser(phone=PHONE, hashed_password="x", is_fully_onboarded=True)
+    onboarded = WhatsAppUser(
+        phone=PHONE,
+        hashed_password="x",
+        is_fully_onboarded=True,
+        consent_version="2026-12-30",
+    )
 
     handled = router.route_message(
         session=None, user=onboarded, message=_message("menu")

@@ -19,6 +19,7 @@ import CareerRole from "@/pages/public/CareerRole";
 import CareerApply from "@/pages/public/CareerApply";
 import { IS_HIRING } from "@/data/careers";
 import Privacy from "@/pages/public/Privacy";
+import Terms from "@/pages/public/Terms";
 import { Loader2 } from "lucide-react";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -51,7 +52,7 @@ import AdminEmail from "@/pages/admin/Email";
 const queryClient = new QueryClient();
 
 // Public marketing pages, open to everyone whether or not they're signed in.
-const PUBLIC_PATHS = ["/about", "/journey", "/careers", "/careers/:roleId", "/careers/:roleId/apply", "/privacy"];
+const PUBLIC_PATHS = ["/about", "/journey", "/careers", "/careers/:roleId", "/careers/:roleId/apply", "/privacy", "/terms"];
 
 function PublicRoutes() {
   return (
@@ -63,6 +64,7 @@ function PublicRoutes() {
       <Route path="/careers/:roleId" element={IS_HIRING ? <CareerRole /> : <Navigate to="/" replace />} />
       <Route path="/careers/:roleId/apply" element={IS_HIRING ? <CareerApply /> : <Navigate to="/" replace />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
     </Routes>
   );
 }

@@ -20,6 +20,17 @@ class OnboardingForm(FlowForm):
     preferred_language: Literal["english", "shona", "ndebele"]
     main_goal: str
     animal_count: int | None = Field(default=None, ge=0)
+    consent: Literal[True]
+
+    @field_validator("consent", mode="before")
+    @classmethod
+    def read_consent(cls, value: Any) -> Any:
+        # WhatsApp may send the OptIn as true, "true", or 1.
+        if value is True or value == 1:
+            return True
+        if isinstance(value, str) and value.strip().lower() in {"true", "1", "yes"}:
+            return True
+        return value
 
 
 class RegisterAnimalForm(FlowForm):

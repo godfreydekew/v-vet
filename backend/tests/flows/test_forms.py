@@ -3,7 +3,35 @@
 import pytest
 from pydantic import ValidationError
 
-from app.models.flows import RegisterAnimalForm
+from app.models.flows import OnboardingForm, RegisterAnimalForm
+
+
+def test_onboarding_form_accepts_whatsapp_consent_values() -> None:
+    form = OnboardingForm.model_validate(
+        {
+            "full_name": "Tendai",
+            "district": "Lupane",
+            "preferred_language": "english",
+            "main_goal": "Health tracking",
+            "consent": "true",
+        }
+    )
+
+    assert form.consent is True
+
+
+@pytest.mark.parametrize("consent", [False, "false", "", None])
+def test_onboarding_form_rejects_missing_consent(consent: object) -> None:
+    with pytest.raises(ValidationError):
+        OnboardingForm.model_validate(
+            {
+                "full_name": "Tendai",
+                "district": "Lupane",
+                "preferred_language": "english",
+                "main_goal": "Health tracking",
+                "consent": consent,
+            }
+        )
 
 
 def test_register_animal_form_converts_text_values() -> None:
